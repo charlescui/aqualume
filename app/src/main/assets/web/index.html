@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="闺蜜机相册">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <title>闺蜜机电子相册 · 隔空传图</title>
+  <style>
+    :root {
+      --bg: #0b0b0f;
+      --card: #16161d;
+      --card2: #1f1f29;
+      --text: #f5f5f7;
+      --muted: #9898a6;
+      --border: rgba(255,255,255,.08);
+      --accent: #f43f5e;
+      --accent-soft: rgba(244,63,94,.15);
+      --green: #22c55e;
+      --radius: 18px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f4f7;
+        --card: #ffffff;
+        --card2: #ececf2;
+        --text: #111116;
+        --muted: #6c6c7a;
+        --border: rgba(0,0,0,.07);
+        --accent: #e11d48;
+        --accent-soft: rgba(225,29,72,.10);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #f43f5e, #fb7185);
+      display: grid; place-items: center; color: #fff; font-size: 18px;
+      box-shadow: 0 4px 14px rgba(244,63,94,.35);
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .status-pill {
+      font-size: 12px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(34,197,94,.14); color: var(--green);
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Upload hero */
+    .upload-hero {
+      background: linear-gradient(145deg, var(--card), var(--card2));
+      border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: center;
+      margin-bottom: 18px;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .upload-hero.drag { border-color: var(--accent); transform: scale(1.01); }
+    .upload-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; max-width: 320px;
+      padding: 15px 22px; border: none; border-radius: 15px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(244,63,94,.32);
+    }
+    .upload-btn:active { transform: scale(.98); }
+    .upload-sub { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .progress-box {
+      margin-top: 14px; text-align: left; display: none;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+    }
+    .progress-box.show { display: block; }
+    .progress-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .bar-bg { height: 7px; border-radius: 999px; background: var(--card2); overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f43f5e, #fb923c); border-radius: 999px; transition: width .2s ease; }
+
+    /* Toolbar */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 8px 2px 12px; gap: 8px;
+    }
+    .section-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .section-meta { font-size: 12.5px; color: var(--muted); }
+    .btn-ghost {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-danger {
+      background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid rgba(239,68,68,.3);
+      padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Gallery grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 8px; } }
+    .tile {
+      position: relative; aspect-ratio: 1 / 1;
+      border-radius: 12px; overflow: hidden; background: var(--card);
+      cursor: pointer; user-select: none;
+    }
+    .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tile.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .tile-check {
+      position: absolute; top: 7px; right: 7px; width: 24px; height: 24px;
+      border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35);
+      display: none; place-items: center; color: #fff; font-size: 13px; font-weight: 800;
+    }
+    .selecting .tile-check { display: grid; }
+    .tile.selected .tile-check { background: var(--accent); border-color: var(--accent); }
+    .tile-badge {
+      position: absolute; left: 6px; bottom: 6px;
+      padding: 2px 6px; border-radius: 6px;
+      background: rgba(0,0,0,.62); color: #fff; font-size: 10.5px; font-weight: 600;
+      backdrop-filter: blur(6px);
+    }
+    .tile-now {
+      position: absolute; left: 6px; top: 6px;
+      padding: 2px 6px; border-radius: 6px;
+      background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+    }
+    .empty-box {
+      text-align: center; padding: 48px 20px; color: var(--muted);
+      background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+    }
+
+    /* Cards for guides & settings */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .card p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .tag {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .tag-green { background: rgba(34,197,94,.14); color: var(--green); }
+    .action-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px 16px; border-radius: 13px; border: none;
+      background: var(--accent); color: #fff; font-size: 14.5px; font-weight: 700;
+      text-decoration: none; cursor: pointer; margin-bottom: 8px;
+    }
+    .action-btn.secondary {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    }
+    .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+    /* Remote & Settings */
+    .remote-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+    .remote-btn {
+      padding: 14px 8px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .remote-btn.primary { background: var(--accent); color: #fff; border: none; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 0; border-bottom: 1px solid var(--border); gap: 12px;
+    }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .setting-label { font-size: 14.5px; font-weight: 600; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    select {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px; font-size: 13.5px; font-weight: 600;
+    }
+    .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: var(--card2); border-radius: 999px;
+      transition: .2s; cursor: pointer; border: 1px solid var(--border);
+    }
+    .slider:before {
+      content: ""; position: absolute; width: 22px; height: 22px; left: 2px; top: 2px;
+      background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 2px 5px rgba(0,0,0,.25);
+    }
+    .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Bottom nav */
+    nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--card) 90%, transparent);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 4px;
+    }
+    .nav-btn span.ico { font-size: 20px; line-height: 1.1; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Lightbox modal */
+    .modal {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      background: rgba(0,0,0,.92); flex-direction: column;
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    }
+    .modal.open { display: flex; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; color: #fff; margin-bottom: 10px; }
+    .modal-body { flex: 1; display: grid; place-items: center; overflow: hidden; }
+    .modal-body img, .modal-body video { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .toast {
+      position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      background: rgba(20,20,26,.92); color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; z-index: 90; opacity: 0; pointer-events: none;
+      transition: opacity .25s ease; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🖼</div>
+      <div>
+        <h1>闺蜜机相册</h1>
+        <p id="headerMeta">正在连接闺蜜机...</p>
+      </div>
+    </div>
+    <div class="status-pill"><span class="dot"></span><span id="orientPill">在线</span></div>
+  </header>
+
+  <main>
+    <!-- PAGE 1: UPLOAD & GALLERY -->
+    <section id="page-gallery" class="page active">
+      <div class="upload-hero" id="dropZone">
+        <input id="fileInput" type="file" multiple accept="image/*,video/*" style="display:none">
+        <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+          <span>＋ 选择照片 / 视频传到闺蜜机</span>
+        </button>
+        <p class="upload-sub">支持 iPhone 原图、HEIC、实况/MOV/MP4 短视频 · 一次可多选几十张无损直传</p>
+        <div class="progress-box" id="progressBox">
+          <div class="progress-head">
+            <span id="progressText">准备上传...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="progressBar"></div></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <span class="section-title">相册内容</span>
+          <span class="section-meta" id="galleryMeta"></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-danger" id="btnBatchDelete" style="display:none" onclick="deleteSelected()">删除所选</button>
+          <button class="btn-ghost" id="btnToggleSelect" onclick="toggleSelectMode()">批量管理</button>
+        </div>
+      </div>
+
+      <div id="galleryGrid" class="grid"></div>
+      <div id="emptyBox" class="empty-box" style="display:none">
+        <div style="font-size:36px;margin-bottom:8px;">📷</div>
+        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">相册还是空的</div>
+        <div style="font-size:13px;">点上方按钮选几张喜欢的照片或视频，闺蜜机将立刻全屏展示</div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ZERO-CLIENT IPHONE GUIDES -->
+    <section id="page-airdrop" class="page">
+      <div class="card">
+        <h2>⚡ iPhone 快捷指令直传 <span class="tag">推荐 · 原图无损</span></h2>
+        <p>不用装任何第三方 App！添加一次到 iPhone 系统「快捷指令」，以后在系统相册选中任意张照片或视频，点左下角「分享」→「传到闺蜜机相册」，手感几乎和 AirDrop 一样。</p>
+        <a class="action-btn" href="/api/shortcut/ip">一键安装快捷指令（IP 直连 · 极速）</a>
+        <a class="action-btn secondary" href="/api/shortcut/mdns">备选：自动发现版（xiangce.local，防 IP 变动）</a>
+        <ol class="steps">
+          <li>用 iPhone Safari 点上方按钮，弹窗点「设置快捷指令 / 添加快捷指令」。</li>
+          <li>打开 iPhone「照片」，选中 1 张或多张照片/视频 → 点左下角「分享」。</li>
+          <li>向下找到「传到闺蜜机相册」点击即可原图发送到闺蜜机并立刻上墙！</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>🖨 AirPrint 隔空打印传图 <span class="tag tag-green">零配置 · 客人也能用</span></h2>
+        <p>闺蜜机已在局域网模拟为 AirPrint 照片打印机（无需任何设置）。只要 iPhone 连着家里同一个 Wi-Fi，来访的家人朋友也能直接传照片上墙。</p>
+        <ol class="steps">
+          <li>打开 iPhone 系统「照片」→ 选照片 → 点左下角「分享」。</li>
+          <li>下拉点击「打印」，打印机选择 <strong>闺蜜机相册</strong>。</li>
+          <li>点右上角「打印」，闺蜜机自动拦截图片、去白边并立即展示！</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>📱 把本页面添加到 iPhone 主屏幕</h2>
+        <p>在 Safari 点底部「分享」图标 →「添加到主屏幕」，即可在桌面生成一个像 App 一样的快捷入口，随时传图和遥控相册。</p>
+        <div style="font-size:12.5px;color:var(--muted);background:var(--card2);padding:10px 12px;border-radius:10px;line-height:1.7;">
+          <div>IP 地址：<strong id="infoIpUrl">-</strong></div>
+          <div>固定域名：<strong id="infoMdnsUrl">-</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: REMOTE & SETTINGS -->
+    <section id="page-settings" class="page">
+      <div class="card">
+        <h2>🎛 远程遥控闺蜜机</h2>
+        <p id="playbackStatusText">当前状态同步中...</p>
+        <div class="remote-bar">
+          <button class="remote-btn" onclick="sendControl('prev')">⏮ 上一张</button>
+          <button class="remote-btn primary" id="btnPlayPause" onclick="sendControl('togglePlay')">⏸ 暂停</button>
+          <button class="remote-btn" onclick="sendControl('next')">下一张 ⏭</button>
+        </div>
+        <button class="remote-btn" style="width:100%" onclick="sendControl('showQr')">📱 在闺蜜机大屏弹出传图二维码</button>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ 展示与横竖屏设置</h2>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">横竖屏不匹配展示方式</div>
+            <div class="setting-desc">横屏看竖图自动双图拼贴或模糊背景</div>
+          </div>
+          <select id="setDisplayMode" onchange="saveSetting('displayMode', this.value)">
+            <option value="SMART_ADAPTIVE">智能双图 + 模糊背景</option>
+            <option value="BLUR_FIT">模糊背景完整原图</option>
+            <option value="FULL_CROP">全屏铺满裁切</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">轮播切换间隔</div>
+            <div class="setting-desc">每张照片停留时间</div>
+          </div>
+          <select id="setInterval" onchange="saveSetting('slideIntervalSec', Number(this.value))">
+            <option value="5">5 秒</option>
+            <option value="8">8 秒</option>
+            <option value="12">12 秒</option>
+            <option value="20">20 秒</option>
+            <option value="30">30 秒</option>
+            <option value="60">1 分钟</option>
+            <option value="300">5 分钟</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">播放顺序</div>
+          </div>
+          <select id="setPlayOrder" onchange="saveSetting('playOrder', this.value)">
+            <option value="NEWEST_FIRST">最新优先</option>
+            <option value="SHUFFLE">随机轮播</option>
+            <option value="OLDEST_FIRST">按时间顺序</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">屏幕旋转方向</div>
+            <div class="setting-desc">闺蜜机物理旋转自动切换或手动锁定</div>
+          </div>
+          <select id="setOrientation" onchange="saveSetting('orientationLock', this.value)">
+            <option value="AUTO">自动横竖屏</option>
+            <option value="LANDSCAPE">锁定横屏</option>
+            <option value="PORTRAIT">锁定竖屏</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">轻柔动态缩放（Ken Burns）</div>
+            <div class="setting-desc">让照片缓慢微动，更有画廊质感</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setKenBurns" onchange="saveSetting('kenBurnsEnabled', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">视频轮播默认静音</div>
+            <div class="setting-desc">关闭后播放短视频会出声</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setVideoMuted" onchange="saveSetting('videoMuted', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">显示时间日期浮层</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setShowClock" onchange="saveSetting('showClock', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">屏幕角落显示传图二维码</div>
+            <div class="setting-desc">关闭后画面更纯净，轻触屏幕仍可呼出</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setShowQr" onchange="saveSetting('showCornerQr', this.checked)"><span class="slider"></span></label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="nav-btn active" data-tab="gallery" onclick="switchTab('gallery', this)">
+      <span class="ico">🖼</span><span>传图与相册</span>
+    </button>
+    <button class="nav-btn" data-tab="airdrop" onclick="switchTab('airdrop', this)">
+      <span class="ico">⚡️</span><span>iPhone 隔空传</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
+      <span class="ico">🎛</span><span>遥控与设置</span>
+    </button>
+  </nav>
+
+  <!-- Lightbox Modal -->
+  <div class="modal" id="lightbox">
+    <div class="modal-top">
+      <div id="lbTitle" style="font-size:13.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%"></div>
+      <button class="btn-ghost" onclick="closeLightbox()" style="background:rgba(255,255,255,.15);color:#fff;border:none;">关闭</button>
+    </div>
+    <div class="modal-body" id="lbBody"></div>
+    <div class="modal-actions">
+      <button class="action-btn" style="margin:0;font-size:13.5px" onclick="showCurrentOnFrame()">立刻上墙展示</button>
+      <a class="action-btn secondary" id="lbDownload" style="margin:0;font-size:13.5px;background:rgba(255,255,255,.16);color:#fff;border:none;" download>下载原文件</a>
+      <button class="btn-danger" style="padding:13px;border-radius:13px;font-size:13.5px" onclick="deleteCurrentItem()">删除</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let allItems = [];
+    let currentPlayingIds = [];
+    let selectMode = false;
+    let selectedIds = new Set();
+    let activeItem = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (tab === 'settings' || tab === 'airdrop') fetchStatus();
+    }
+
+    function fmtSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+      if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+      return (bytes / 1073741824).toFixed(2) + ' GB';
+    }
+
+    function fmtDur(ms) {
+      const s = Math.max(1, Math.round(ms / 1000));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return m + ':' + String(r).padStart(2, '0');
+    }
+
+    function sourceLabel(src) {
+      if (src === 'shortcut') return '快捷指令';
+      if (src === 'airprint') return '隔空打印';
+      if (src === 'web') return '网页';
+      return '本机';
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        document.getElementById('headerMeta').textContent =
+          `${data.photoCount} 张照片 · ${data.videoCount} 个视频 · ${fmtSize(data.totalSizeBytes)}`;
+        const pb = data.playback || {};
+        currentPlayingIds = pb.currentIds || [];
+        document.getElementById('orientPill').textContent =
+          pb.screenOrientation === 'LANDSCAPE' ? '横屏展示中' : '竖屏展示中';
+        document.getElementById('btnPlayPause').textContent = pb.isPlaying ? '⏸ 暂停' : '▶ 继续播放';
+        document.getElementById('playbackStatusText').textContent =
+          `${pb.isPlaying ? '正在自动轮播' : '已暂停轮播'} · ${pb.isDualMode ? '双竖图拼贴中' : '单图展示中'} · ${data.ip}`;
+
+        document.getElementById('infoIpUrl').textContent = data.webUrl;
+        document.getElementById('infoMdnsUrl').textContent = data.mdnsUrl;
+
+        const s = data.settings || {};
+        document.getElementById('setDisplayMode').value = s.displayMode || 'SMART_ADAPTIVE';
+        document.getElementById('setInterval').value = String(s.slideIntervalSec || 12);
+        document.getElementById('setPlayOrder').value = s.playOrder || 'NEWEST_FIRST';
+        document.getElementById('setOrientation').value = s.orientationLock || 'AUTO';
+        document.getElementById('setKenBurns').checked = !!s.kenBurnsEnabled;
+        document.getElementById('setVideoMuted').checked = !!s.videoMuted;
+        document.getElementById('setShowClock').checked = !!s.showClock;
+        document.getElementById('setShowQr').checked = !!s.showCornerQr;
+        renderGrid();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function fetchMedia() {
+      try {
+        const res = await fetch('/api/media');
+        const data = await res.json();
+        allItems = data.items || [];
+        document.getElementById('galleryMeta').textContent = allItems.length ? `（共 ${allItems.length} 项）` : '';
+        renderGrid();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('galleryGrid');
+      const empty = document.getElementById('emptyBox');
+      grid.classList.toggle('selecting', selectMode);
+      if (!allItems.length) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      grid.innerHTML = allItems.map(item => {
+        const isSel = selectedIds.has(item.id);
+        const isNow = currentPlayingIds.includes(item.id);
+        const badge = item.mediaType === 'VIDEO'
+          ? `▶ ${fmtDur(item.durationMs || 0)}`
+          : sourceLabel(item.source);
+        return `
+          <div class="tile ${isSel ? 'selected' : ''}" onclick="onTileClick('${item.id}')">
+            <img loading="lazy" src="/api/thumb/${item.id}" alt="">
+            ${isNow ? '<span class="tile-now">展示中</span>' : ''}
+            <span class="tile-badge">${badge}</span>
+            <span class="tile-check">${isSel ? '✓' : ''}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function onTileClick(id) {
+      if (selectMode) {
+        if (selectedIds.has(id)) selectedIds.delete(id);
+        else selectedIds.add(id);
+        updateBatchButtons();
+        renderGrid();
+        return;
+      }
+      const item = allItems.find(x => x.id === id);
+      if (!item) return;
+      activeItem = item;
+      document.getElementById('lbTitle').textContent =
+        `${sourceLabel(item.source)} · ${item.width}×${item.height} · ${fmtSize(item.sizeBytes)}`;
+      const body = document.getElementById('lbBody');
+      if (item.mediaType === 'VIDEO') {
+        body.innerHTML = `<video src="/api/media/${item.id}" controls playsinline autoplay muted></video>`;
+      } else {
+        body.innerHTML = `<img src="/api/media/${item.id}" alt="">`;
+      }
+      const dl = document.getElementById('lbDownload');
+      dl.href = `/api/media/${item.id}`;
+      dl.download = item.originalName || item.fileName;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+      document.getElementById('lbBody').innerHTML = '';
+      activeItem = null;
+    }
+
+    async function showCurrentOnFrame() {
+      if (!activeItem) return;
+      await sendControl('show', activeItem.id);
+      showToast('已在闺蜜机上立刻展示 ✨');
+      closeLightbox();
+    }
+
+    async function deleteCurrentItem() {
+      if (!activeItem) return;
+      if (!confirm('确定从闺蜜机相册删除这项内容吗？')) return;
+      await fetch('/api/media/' + activeItem.id, { method: 'DELETE' });
+      closeLightbox();
+      showToast('已删除');
+      await refreshAll();
+    }
+
+    function toggleSelectMode() {
+      selectMode = !selectMode;
+      selectedIds.clear();
+      updateBatchButtons();
+      renderGrid();
+    }
+
+    function updateBatchButtons() {
+      document.getElementById('btnToggleSelect').textContent = selectMode ? '取消' : '批量管理';
+      const delBtn = document.getElementById('btnBatchDelete');
+      delBtn.style.display = selectMode && selectedIds.size > 0 ? 'inline-block' : 'none';
+      delBtn.textContent = `删除所选 (${selectedIds.size})`;
+    }
+
+    async function deleteSelected() {
+      if (!selectedIds.size) return;
+      if (!confirm(`确定删除选中的 ${selectedIds.size} 项内容吗？`)) return;
+      await fetch('/api/media/batch-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: Array.from(selectedIds) })
+      });
+      selectMode = false;
+      selectedIds.clear();
+      updateBatchButtons();
+      showToast('已批量删除');
+      await refreshAll();
+    }
+
+    async function uploadFiles(files) {
+      const list = Array.from(files || []);
+      if (!list.length) return;
+      const box = document.getElementById('progressBox');
+      const txt = document.getElementById('progressText');
+      const pct = document.getElementById('progressPct');
+      const bar = document.getElementById('progressBar');
+      box.classList.add('show');
+
+      let success = 0;
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        txt.textContent = `正在上传 (${i + 1}/${list.length}) ${f.name || ''}`;
+        const ok = await uploadSingleFile(f, (loaded, total) => {
+          const overall = ((i + (total ? loaded / total : 0)) / list.length) * 100;
+          const p = Math.min(99, Math.round(overall));
+          pct.textContent = p + '%';
+          bar.style.width = p + '%';
+        });
+        if (ok) success++;
+      }
+      pct.textContent = '100%';
+      bar.style.width = '100%';
+      txt.textContent = `上传完成：成功 ${success} / ${list.length} 项 ✨`;
+      showToast(`已发送 ${success} 项到闺蜜机 ✨`);
+      setTimeout(() => box.classList.remove('show'), 2200);
+      await refreshAll();
+    }
+
+    function uploadSingleFile(file, onProgress) {
+      return new Promise(resolve => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/upload?source=web');
+        xhr.upload.onprogress = e => onProgress(e.loaded, e.total);
+        xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
+        xhr.onerror = () => resolve(false);
+        const fd = new FormData();
+        fd.append('source', 'web');
+        fd.append('file', file, file.name || 'upload.jpg');
+        xhr.send(fd);
+      });
+    }
+
+    async function saveSetting(key, value) {
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [key]: value })
+        });
+        showToast('设置已同步到闺蜜机');
+        setTimeout(fetchStatus, 300);
+      } catch (e) {
+        showToast('同步失败');
+      }
+    }
+
+    async function sendControl(action, id) {
+      try {
+        await fetch('/api/control', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(id ? { action, id } : { action })
+        });
+        setTimeout(fetchStatus, 250);
+      } catch (e) {
+        showToast('控制失败');
+      }
+    }
+
+    document.getElementById('fileInput').addEventListener('change', e => {
+      uploadFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('drag');
+      uploadFiles(e.dataTransfer.files);
+    });
+
+    async function refreshAll() {
+      await Promise.all([fetchMedia(), fetchStatus()]);
+    }
+
+    refreshAll();
+    setInterval(fetchStatus, 6000);
+  </script>
+</body>
+</html>

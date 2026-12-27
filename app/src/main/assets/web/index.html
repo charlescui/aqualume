@@ -5,33 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="闺蜜机相册">
+  <meta name="apple-mobile-web-app-title" content="水漾相册">
+  <meta name="theme-color" content="#85CED1">
   <link rel="manifest" href="/manifest.json">
-  <link rel="apple-touch-icon" href="/icon.svg">
-  <title>闺蜜机电子相册 · 隔空传图</title>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <title>水漾时光 · 闺蜜机电子相册</title>
   <style>
+    /* Pantone 14-4812 TCX Aqua Splash / 水漾蓝 (#85CED1) Design Tokens */
     :root {
-      --bg: #0b0b0f;
-      --card: #16161d;
-      --card2: #1f1f29;
-      --text: #f5f5f7;
-      --muted: #9898a6;
-      --border: rgba(255,255,255,.08);
-      --accent: #f43f5e;
-      --accent-soft: rgba(244,63,94,.15);
-      --green: #22c55e;
-      --radius: 18px;
+      --aqua: #85CED1;
+      --aqua-light: #B5E6E8;
+      --aqua-deep: #3D9499;
+      --aqua-ink: #071316;
+      --aqua-soft: rgba(133, 206, 209, 0.14);
+      --aqua-border: rgba(133, 206, 209, 0.28);
+      --bg: #071316;
+      --card: #0E2026;
+      --card2: #152D35;
+      --text: #F2FAFB;
+      --muted: #8FAEB3;
+      --border: rgba(133, 206, 209, 0.14);
+      --danger: #F87171;
+      --radius: 20px;
     }
     @media (prefers-color-scheme: light) {
       :root {
-        --bg: #f4f4f7;
-        --card: #ffffff;
-        --card2: #ececf2;
-        --text: #111116;
-        --muted: #6c6c7a;
-        --border: rgba(0,0,0,.07);
-        --accent: #e11d48;
-        --accent-soft: rgba(225,29,72,.10);
+        --aqua: #3A989E;
+        --aqua-light: #85CED1;
+        --aqua-deep: #246F75;
+        --aqua-ink: #FFFFFF;
+        --aqua-soft: rgba(133, 206, 209, 0.20);
+        --aqua-border: rgba(58, 152, 158, 0.30);
+        --bg: #F1F8F8;
+        --card: #FFFFFF;
+        --card2: #E6F2F3;
+        --text: #0E252B;
+        --muted: #58787F;
+        --border: rgba(14, 37, 43, 0.08);
       }
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -40,63 +51,67 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
+    svg.ico { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: sticky; top: 0; z-index: 20;
       padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
       background: color-mix(in srgb, var(--bg) 82%, transparent);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-icon {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, #f43f5e, #fb7185);
-      display: grid; place-items: center; color: #fff; font-size: 18px;
-      box-shadow: 0 4px 14px rgba(244,63,94,.35);
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 11px; overflow: hidden;
+      box-shadow: 0 4px 16px rgba(133, 206, 209, 0.28);
     }
+    .brand-logo img { width: 100%; height: 100%; display: block; }
     .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
     .status-pill {
       font-size: 12px; font-weight: 600;
-      padding: 5px 10px; border-radius: 999px;
-      background: rgba(34,197,94,.14); color: var(--green);
-      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      padding: 6px 11px; border-radius: 999px;
+      background: var(--aqua-soft); color: var(--aqua);
+      border: 1px solid var(--aqua-border);
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-    main { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aqua); box-shadow: 0 0 8px var(--aqua); }
+
+    main { max-width: 760px; margin: 0 auto; padding: 16px; }
     .page { display: none; }
     .page.active { display: block; }
 
-    /* Upload hero */
+    /* Upload Hero */
     .upload-hero {
-      background: linear-gradient(145deg, var(--card), var(--card2));
-      border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
-      border-radius: 22px;
-      padding: 22px 18px;
+      background: linear-gradient(150deg, var(--card), var(--card2));
+      border: 1.5px dashed var(--aqua-border);
+      border-radius: 24px;
+      padding: 20px 18px;
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       transition: transform .15s ease, border-color .15s ease;
     }
-    .upload-hero.drag { border-color: var(--accent); transform: scale(1.01); }
+    .upload-hero.drag { border-color: var(--aqua); transform: scale(1.01); }
     .upload-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; max-width: 320px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      width: 100%; max-width: 360px;
       padding: 15px 22px; border: none; border-radius: 15px;
-      background: linear-gradient(135deg, #f43f5e, #e11d48);
-      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 8px 24px rgba(244,63,94,.32);
+      background: linear-gradient(135deg, #98DCE0, #55B3B9);
+      color: #062126; font-size: 16px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 8px 26px rgba(133, 206, 209, 0.30);
     }
     .upload-btn:active { transform: scale(.98); }
-    .upload-sub { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+    .caption-input {
+      width: 100%; max-width: 360px; margin: 12px auto 0; display: block;
+      background: color-mix(in srgb, var(--bg) 65%, transparent);
+      color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 13px; font-size: 13.5px; outline: none;
+    }
+    .caption-input:focus { border-color: var(--aqua); }
+    .upload-sub { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
     .progress-box {
       margin-top: 14px; text-align: left; display: none;
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
@@ -104,91 +119,107 @@
     .progress-box.show { display: block; }
     .progress-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
     .bar-bg { height: 7px; border-radius: 999px; background: var(--card2); overflow: hidden; }
-    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f43f5e, #fb923c); border-radius: 999px; transition: width .2s ease; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #85CED1, #B5E6E8); border-radius: 999px; transition: width .18s ease; }
 
-    /* Toolbar */
-    .section-head {
+    /* Filter chips + toolbar */
+    .filter-row {
       display: flex; align-items: center; justify-content: space-between;
-      margin: 8px 2px 12px; gap: 8px;
+      gap: 8px; margin: 4px 0 12px; flex-wrap: wrap;
     }
-    .section-title { font-size: 15px; font-weight: 700; margin: 0; }
-    .section-meta { font-size: 12.5px; color: var(--muted); }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--aqua-soft); color: var(--aqua); border-color: var(--aqua-border);
+    }
     .btn-ghost {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 7px 12px; border-radius: 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
     .btn-danger {
-      background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid rgba(239,68,68,.3);
-      padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: rgba(248, 113, 113, 0.14); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.30);
+      padding: 7px 12px; border-radius: 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
     /* Gallery grid */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-    @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 8px; } }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 9px; } }
     .tile {
       position: relative; aspect-ratio: 1 / 1;
-      border-radius: 12px; overflow: hidden; background: var(--card);
-      cursor: pointer; user-select: none;
+      border-radius: 14px; overflow: hidden; background: var(--card);
+      cursor: pointer; user-select: none; border: 1px solid var(--border);
     }
     .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .tile.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .tile.selected { outline: 3px solid var(--aqua); outline-offset: -3px; }
     .tile-check {
       position: absolute; top: 7px; right: 7px; width: 24px; height: 24px;
-      border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.35);
-      display: none; place-items: center; color: #fff; font-size: 13px; font-weight: 800;
+      border-radius: 50%; border: 2px solid #fff; background: rgba(7,19,22,.45);
+      display: none; place-items: center; color: #062126; font-size: 13px; font-weight: 800;
     }
     .selecting .tile-check { display: grid; }
-    .tile.selected .tile-check { background: var(--accent); border-color: var(--accent); }
+    .tile.selected .tile-check { background: var(--aqua); border-color: var(--aqua); }
     .tile-badge {
       position: absolute; left: 6px; bottom: 6px;
-      padding: 2px 6px; border-radius: 6px;
-      background: rgba(0,0,0,.62); color: #fff; font-size: 10.5px; font-weight: 600;
-      backdrop-filter: blur(6px);
+      padding: 2px 7px; border-radius: 7px;
+      background: rgba(7,19,22,.68); color: #F2FAFB; font-size: 10.5px; font-weight: 600;
+      backdrop-filter: blur(8px);
+    }
+    .tile-fav {
+      position: absolute; right: 6px; bottom: 6px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: rgba(7,19,22,.65); display: grid; place-items: center; color: #85CED1;
     }
     .tile-now {
       position: absolute; left: 6px; top: 6px;
-      padding: 2px 6px; border-radius: 6px;
-      background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 7px;
+      background: #85CED1; color: #062126; font-size: 10px; font-weight: 800;
     }
     .empty-box {
       text-align: center; padding: 48px 20px; color: var(--muted);
       background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
     }
 
-    /* Cards for guides & settings */
+    /* Cards */
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+      border-radius: var(--radius); padding: 17px; margin-bottom: 14px;
     }
-    .card h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .card p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .card h2 {
+      margin: 0 0 8px; font-size: 16px; font-weight: 700;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .card h2 svg.ico { color: var(--aqua); }
+    .card p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); line-height: 1.58; }
     .tag {
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-      background: var(--accent-soft); color: var(--accent);
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--aqua-soft); color: var(--aqua); border: 1px solid var(--aqua-border);
     }
-    .tag-green { background: rgba(34,197,94,.14); color: var(--green); }
     .action-btn {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; padding: 13px 16px; border-radius: 13px; border: none;
-      background: var(--accent); color: #fff; font-size: 14.5px; font-weight: 700;
+      width: 100%; padding: 13px 16px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #98DCE0, #55B3B9);
+      color: #062126; font-size: 14.5px; font-weight: 700;
       text-decoration: none; cursor: pointer; margin-bottom: 8px;
     }
     .action-btn.secondary {
       background: var(--card2); color: var(--text); border: 1px solid var(--border);
     }
-    .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+    .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.75; }
 
     /* Remote & Settings */
     .remote-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+    .remote-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .remote-btn {
-      padding: 14px 8px; border-radius: 14px; border: 1px solid var(--border);
-      background: var(--card2); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 13px 10px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
-    .remote-btn.primary { background: var(--accent); color: #fff; border: none; }
+    .remote-btn.primary {
+      background: linear-gradient(135deg, #98DCE0, #55B3B9); color: #062126; border: none;
+    }
     .setting-row {
       display: flex; align-items: center; justify-content: space-between;
       padding: 13px 0; border-bottom: 1px solid var(--border); gap: 12px;
@@ -198,7 +229,7 @@
     .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
     select {
       background: var(--card2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 10px; font-size: 13.5px; font-weight: 600;
+      border-radius: 11px; padding: 8px 10px; font-size: 13px; font-weight: 600;
     }
     .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -208,44 +239,49 @@
     }
     .slider:before {
       content: ""; position: absolute; width: 22px; height: 22px; left: 2px; top: 2px;
-      background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 2px 5px rgba(0,0,0,.25);
+      background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 2px 5px rgba(0,0,0,.22);
     }
-    .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); }
+    .switch input:checked + .slider { background: #85CED1; border-color: #85CED1; }
     .switch input:checked + .slider:before { transform: translateX(20px); }
 
-    /* Bottom nav */
+    /* Bottom Navigation */
     nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
       display: grid; grid-template-columns: repeat(3, 1fr);
-      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
-      background: color-mix(in srgb, var(--card) 90%, transparent);
-      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: 9px 12px calc(10px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
       border-top: 1px solid var(--border);
     }
     .nav-btn {
       background: none; border: none; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 3px;
     }
-    .nav-btn span.ico { font-size: 20px; line-height: 1.1; }
-    .nav-btn.active { color: var(--accent); }
+    .nav-btn.active { color: var(--aqua); }
 
     /* Lightbox modal */
     .modal {
       position: fixed; inset: 0; z-index: 50; display: none;
-      background: rgba(0,0,0,.92); flex-direction: column;
+      background: rgba(5, 14, 17, 0.95); flex-direction: column;
       padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
     }
     .modal.open { display: flex; }
-    .modal-top { display: flex; justify-content: space-between; align-items: center; color: #fff; margin-bottom: 10px; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; color: #F2FAFB; margin-bottom: 10px; gap: 10px; }
     .modal-body { flex: 1; display: grid; place-items: center; overflow: hidden; }
-    .modal-body img, .modal-body video { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
-    .modal-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .modal-body img, .modal-body video { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
+    .lb-meta-bar { display: flex; gap: 8px; margin-top: 12px; }
+    .lb-caption-input {
+      flex: 1; background: rgba(255,255,255,.10); color: #fff; border: 1px solid rgba(133,206,209,.35);
+      border-radius: 12px; padding: 10px 12px; font-size: 13.5px; outline: none;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1.1fr 1fr 1fr 0.8fr; gap: 8px; margin-top: 10px; }
     .toast {
-      position: fixed; top: calc(70px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-      background: rgba(20,20,26,.92); color: #fff; padding: 10px 18px; border-radius: 999px;
-      font-size: 13.5px; font-weight: 600; z-index: 90; opacity: 0; pointer-events: none;
-      transition: opacity .25s ease; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      position: fixed; top: calc(74px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      background: rgba(11, 30, 36, 0.94); color: #B5E6E8; border: 1px solid rgba(133, 206, 209, 0.45);
+      padding: 10px 20px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+      z-index: 90; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+      box-shadow: 0 10px 28px rgba(0,0,0,.40); white-space: nowrap;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -253,9 +289,9 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-icon">🖼</div>
+      <div class="brand-logo"><img src="/apple-touch-icon.png" alt="水漾相册"></div>
       <div>
-        <h1>闺蜜机相册</h1>
+        <h1>水漾时光 · 闺蜜机相册</h1>
         <p id="headerMeta">正在连接闺蜜机...</p>
       </div>
     </div>
@@ -268,9 +304,11 @@
       <div class="upload-hero" id="dropZone">
         <input id="fileInput" type="file" multiple accept="image/*,video/*" style="display:none">
         <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
-          <span>＋ 选择照片 / 视频传到闺蜜机</span>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>选择照片 / 视频传到闺蜜机</span>
         </button>
-        <p class="upload-sub">支持 iPhone 原图、HEIC、实况/MOV/MP4 短视频 · 一次可多选几十张无损直传</p>
+        <input id="batchCaption" class="caption-input" type="text" maxlength="80" placeholder="选填：给这批回忆写一句配文（如：三亚看海 · 2026）">
+        <p class="upload-sub">支持 iPhone 原图、HEIC、实况/MOV/MP4 短视频 · 三通道并发极速无损直传</p>
         <div class="progress-box" id="progressBox">
           <div class="progress-head">
             <span id="progressText">准备上传...</span>
@@ -280,12 +318,14 @@
         </div>
       </div>
 
-      <div class="section-head">
-        <div>
-          <span class="section-title">相册内容</span>
-          <span class="section-meta" id="galleryMeta"></span>
+      <div class="filter-row">
+        <div class="chips">
+          <button class="chip active" data-filter="ALL" onclick="setFilter('ALL', this)">全部</button>
+          <button class="chip" data-filter="FAV" onclick="setFilter('FAV', this)">精选收藏</button>
+          <button class="chip" data-filter="PHOTO" onclick="setFilter('PHOTO', this)">照片</button>
+          <button class="chip" data-filter="VIDEO" onclick="setFilter('VIDEO', this)">视频</button>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:6px;">
           <button class="btn-danger" id="btnBatchDelete" style="display:none" onclick="deleteSelected()">删除所选</button>
           <button class="btn-ghost" id="btnToggleSelect" onclick="toggleSelectMode()">批量管理</button>
         </div>
@@ -293,42 +333,56 @@
 
       <div id="galleryGrid" class="grid"></div>
       <div id="emptyBox" class="empty-box" style="display:none">
-        <div style="font-size:36px;margin-bottom:8px;">📷</div>
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;">相册还是空的</div>
-        <div style="font-size:13px;">点上方按钮选几张喜欢的照片或视频，闺蜜机将立刻全屏展示</div>
+        <svg class="ico" style="width:42px;height:42px;color:var(--aqua);margin-bottom:10px" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="15.5" cy="9.5" r="1.5"/><path d="M3 16l5-5 4 4 3-3 6 5"/>
+        </svg>
+        <div style="font-weight:700;font-size:15px;margin-bottom:4px;color:var(--text)">这里还没有内容</div>
+        <div style="font-size:13px;">点上方按钮挑选几张家庭照片或短视频，闺蜜机将即刻全屏展示</div>
       </div>
     </section>
 
     <!-- PAGE 2: ZERO-CLIENT IPHONE GUIDES -->
     <section id="page-airdrop" class="page">
       <div class="card">
-        <h2>⚡ iPhone 快捷指令直传 <span class="tag">推荐 · 原图无损</span></h2>
-        <p>不用装任何第三方 App！添加一次到 iPhone 系统「快捷指令」，以后在系统相册选中任意张照片或视频，点左下角「分享」→「传到闺蜜机相册」，手感几乎和 AirDrop 一样。</p>
-        <a class="action-btn" href="/api/shortcut/ip">一键安装快捷指令（IP 直连 · 极速）</a>
-        <a class="action-btn secondary" href="/api/shortcut/mdns">备选：自动发现版（xiangce.local，防 IP 变动）</a>
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>
+          iPhone 快捷指令分享直传
+          <span class="tag">推荐 · 原图无损</span>
+        </h2>
+        <p>不用安装任何第三方 App。只需添加一次到 iPhone 自带的「快捷指令」，以后在系统相册选中任意张照片或视频，点「分享 → 传到闺蜜机相册」，手感接近 AirDrop 且 100% 原画质。</p>
+        <a class="action-btn" href="/api/shortcut/ip">一键安装快捷指令（IP 直连 · 极速推荐）</a>
+        <a class="action-btn secondary" href="/api/shortcut/mdns">备选：域名自动发现版（xiangce.local）</a>
         <ol class="steps">
-          <li>用 iPhone Safari 点上方按钮，弹窗点「设置快捷指令 / 添加快捷指令」。</li>
-          <li>打开 iPhone「照片」，选中 1 张或多张照片/视频 → 点左下角「分享」。</li>
-          <li>向下找到「传到闺蜜机相册」点击即可原图发送到闺蜜机并立刻上墙！</li>
+          <li>在 iPhone Safari 中点击上方按钮，弹窗选择「添加快捷指令」。</li>
+          <li>打开 iPhone 系统「照片」，勾选 1 张或多张照片/视频 → 点左下角「分享」。</li>
+          <li>在分享菜单点击「传到闺蜜机相册」，即刻原图发送并自动上墙。</li>
         </ol>
       </div>
 
       <div class="card">
-        <h2>🖨 AirPrint 隔空打印传图 <span class="tag tag-green">零配置 · 客人也能用</span></h2>
-        <p>闺蜜机已在局域网模拟为 AirPrint 照片打印机（无需任何设置）。只要 iPhone 连着家里同一个 Wi-Fi，来访的家人朋友也能直接传照片上墙。</p>
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+          AirPrint 隔空打印零配置传图
+          <span class="tag">零配置 · 亲友也能用</span>
+        </h2>
+        <p>闺蜜机已在局域网广播标准 AirPrint 服务，家人朋友只要连上同一个 Wi-Fi，无需扫码和任何配置即可把照片投到客厅相册。</p>
         <ol class="steps">
-          <li>打开 iPhone 系统「照片」→ 选照片 → 点左下角「分享」。</li>
-          <li>下拉点击「打印」，打印机选择 <strong>闺蜜机相册</strong>。</li>
-          <li>点右上角「打印」，闺蜜机自动拦截图片、去白边并立即展示！</li>
+          <li>在 iPhone「照片」中选择照片 → 点「分享」→ 点「打印」。</li>
+          <li>打印机选择 <strong>闺蜜机相册</strong> → 点右上角「打印」。</li>
+          <li>闺蜜机自动接收图片、去除白边并立即展示。</li>
         </ol>
       </div>
 
       <div class="card">
-        <h2>📱 把本页面添加到 iPhone 主屏幕</h2>
-        <p>在 Safari 点底部「分享」图标 →「添加到主屏幕」，即可在桌面生成一个像 App 一样的快捷入口，随时传图和遥控相册。</p>
-        <div style="font-size:12.5px;color:var(--muted);background:var(--card2);padding:10px 12px;border-radius:10px;line-height:1.7;">
-          <div>IP 地址：<strong id="infoIpUrl">-</strong></div>
-          <div>固定域名：<strong id="infoMdnsUrl">-</strong></div>
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
+          添加到 iPhone 主屏幕（类 App 入口）
+        </h2>
+        <p>在 Safari 点底部「分享」→「添加到主屏幕」，即可在手机桌面生成水漾蓝专属图标，随时传图、写配文、遥控相册。</p>
+        <div style="font-size:12.5px;color:var(--muted);background:var(--card2);padding:12px 14px;border-radius:12px;line-height:1.8;">
+          <div>局域网 IP：<strong id="infoIpUrl" style="color:var(--text)">-</strong></div>
+          <div>固定域名：<strong id="infoMdnsUrl" style="color:var(--text)">-</strong></div>
+          <div>剩余空间：<strong id="infoStorage" style="color:var(--text)">-</strong></div>
         </div>
       </div>
     </section>
@@ -336,33 +390,56 @@
     <!-- PAGE 3: REMOTE & SETTINGS -->
     <section id="page-settings" class="page">
       <div class="card">
-        <h2>🎛 远程遥控闺蜜机</h2>
-        <p id="playbackStatusText">当前状态同步中...</p>
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>
+          远程遥控闺蜜机
+        </h2>
+        <p id="playbackStatusText">状态同步中...</p>
         <div class="remote-bar">
-          <button class="remote-btn" onclick="sendControl('prev')">⏮ 上一张</button>
-          <button class="remote-btn primary" id="btnPlayPause" onclick="sendControl('togglePlay')">⏸ 暂停</button>
-          <button class="remote-btn" onclick="sendControl('next')">下一张 ⏭</button>
+          <button class="remote-btn" onclick="sendControl('prev')">上一张</button>
+          <button class="remote-btn primary" id="btnPlayPause" onclick="sendControl('togglePlay')">暂停轮播</button>
+          <button class="remote-btn" onclick="sendControl('next')">下一张</button>
         </div>
-        <button class="remote-btn" style="width:100%" onclick="sendControl('showQr')">📱 在闺蜜机大屏弹出传图二维码</button>
+        <div class="remote-row2">
+          <button class="remote-btn" id="btnNightStandby" onclick="sendControl('toggleNight')">夜间时钟待机</button>
+          <button class="remote-btn" onclick="sendControl('showQr')">大屏弹出二维码</button>
+        </div>
       </div>
 
       <div class="card">
-        <h2>⚙️ 展示与横竖屏设置</h2>
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/></svg>
+          轮播方式与展示美学
+        </h2>
         <div class="setting-row">
           <div>
-            <div class="setting-label">横竖屏不匹配展示方式</div>
-            <div class="setting-desc">横屏看竖图自动双图拼贴或模糊背景</div>
+            <div class="setting-label">轮播展示风格</div>
+            <div class="setting-desc">横竖双图拼贴 / 画廊卡纸 / 拍立得时光卡</div>
           </div>
           <select id="setDisplayMode" onchange="saveSetting('displayMode', this.value)">
-            <option value="SMART_ADAPTIVE">智能双图 + 模糊背景</option>
-            <option value="BLUR_FIT">模糊背景完整原图</option>
-            <option value="FULL_CROP">全屏铺满裁切</option>
+            <option value="SMART_ADAPTIVE">智能双图拼贴</option>
+            <option value="GALLERY_MAT">画廊卡纸装裱</option>
+            <option value="POLAROID_STORY">拍立得时光卡</option>
+            <option value="BLUR_FIT">模糊氛围原图</option>
+            <option value="FULL_CROP">全屏沉浸裁切</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">画面转场动效</div>
+            <div class="setting-desc">切图时的动画风格</div>
+          </div>
+          <select id="setTransition" onchange="saveSetting('transitionEffect', this.value)">
+            <option value="RANDOM">随机灵动转场</option>
+            <option value="FADE">柔和淡入淡出</option>
+            <option value="SLIDE">电影推镜滑动</option>
+            <option value="ZOOM_FADE">微距缩放浮现</option>
+            <option value="DEPTH_CARD">景深卡片叠进</option>
           </select>
         </div>
         <div class="setting-row">
           <div>
             <div class="setting-label">轮播切换间隔</div>
-            <div class="setting-desc">每张照片停留时间</div>
           </div>
           <select id="setInterval" onchange="saveSetting('slideIntervalSec', Number(this.value))">
             <option value="5">5 秒</option>
@@ -371,23 +448,25 @@
             <option value="20">20 秒</option>
             <option value="30">30 秒</option>
             <option value="60">1 分钟</option>
+            <option value="180">3 分钟</option>
             <option value="300">5 分钟</option>
           </select>
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-label">播放顺序</div>
+            <div class="setting-label">播放顺序与筛选</div>
           </div>
           <select id="setPlayOrder" onchange="saveSetting('playOrder', this.value)">
             <option value="NEWEST_FIRST">最新优先</option>
-            <option value="SHUFFLE">随机轮播</option>
-            <option value="OLDEST_FIRST">按时间顺序</option>
+            <option value="SHUFFLE">随机漫游</option>
+            <option value="FAVORITES_ONLY">仅播精选收藏</option>
+            <option value="OLDEST_FIRST">按拍摄时光顺序</option>
           </select>
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-label">屏幕旋转方向</div>
-            <div class="setting-desc">闺蜜机物理旋转自动切换或手动锁定</div>
+            <div class="setting-label">横竖屏方向</div>
+            <div class="setting-desc">跟随闺蜜机旋转或锁定方向</div>
           </div>
           <select id="setOrientation" onchange="saveSetting('orientationLock', this.value)">
             <option value="AUTO">自动横竖屏</option>
@@ -395,30 +474,57 @@
             <option value="PORTRAIT">锁定竖屏</option>
           </select>
         </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          家庭贴心体验与夜间护眼
+        </h2>
         <div class="setting-row">
           <div>
-            <div class="setting-label">轻柔动态缩放（Ken Burns）</div>
-            <div class="setting-desc">让照片缓慢微动，更有画廊质感</div>
+            <div class="setting-label">夜间定时护眼时钟</div>
+            <div class="setting-desc">夜间自动降亮度切换极简水漾蓝时钟，轻触唤醒</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setNightEnabled" onchange="saveSetting('nightModeEnabled', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">夜间护眼时段</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <select id="setNightStart" onchange="saveSetting('nightStartHour', Number(this.value))"></select>
+            <span style="color:var(--muted)">至</span>
+            <select id="setNightEnd" onchange="saveSetting('nightEndHour', Number(this.value))"></select>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Ken Burns 轻柔动态缩放</div>
           </div>
           <label class="switch"><input type="checkbox" id="setKenBurns" onchange="saveSetting('kenBurnsEnabled', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-label">视频轮播默认静音</div>
-            <div class="setting-desc">关闭后播放短视频会出声</div>
+            <div class="setting-label">短视频默认静音</div>
           </div>
           <label class="switch"><input type="checkbox" id="setVideoMuted" onchange="saveSetting('videoMuted', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-label">显示时间日期浮层</div>
+            <div class="setting-label">显示时间与时段问候</div>
           </div>
           <label class="switch"><input type="checkbox" id="setShowClock" onchange="saveSetting('showClock', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div>
+            <div class="setting-label">显示照片回忆配文</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setShowCaption" onchange="saveSetting('showCaption', this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
             <div class="setting-label">屏幕角落显示传图二维码</div>
-            <div class="setting-desc">关闭后画面更纯净，轻触屏幕仍可呼出</div>
           </div>
           <label class="switch"><input type="checkbox" id="setShowQr" onchange="saveSetting('showCornerQr', this.checked)"><span class="slider"></span></label>
         </div>
@@ -428,27 +534,35 @@
 
   <nav>
     <button class="nav-btn active" data-tab="gallery" onclick="switchTab('gallery', this)">
-      <span class="ico">🖼</span><span>传图与相册</span>
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="15.5" cy="9.5" r="1.5"/><path d="M3 16l5-5 4 4 3-3 6 5"/></svg>
+      <span>传图与相册</span>
     </button>
     <button class="nav-btn" data-tab="airdrop" onclick="switchTab('airdrop', this)">
-      <span class="ico">⚡️</span><span>iPhone 隔空传</span>
+      <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>
+      <span>iPhone 隔空传</span>
     </button>
     <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
-      <span class="ico">🎛</span><span>遥控与设置</span>
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>遥控与设置</span>
     </button>
   </nav>
 
   <!-- Lightbox Modal -->
   <div class="modal" id="lightbox">
     <div class="modal-top">
-      <div id="lbTitle" style="font-size:13.5px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:75%"></div>
-      <button class="btn-ghost" onclick="closeLightbox()" style="background:rgba(255,255,255,.15);color:#fff;border:none;">关闭</button>
+      <div id="lbTitle" style="font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+      <button class="btn-ghost" onclick="closeLightbox()" style="background:rgba(133,206,209,.18);color:#fff;border:none;">关闭</button>
     </div>
     <div class="modal-body" id="lbBody"></div>
+    <div class="lb-meta-bar">
+      <input id="lbCaptionInput" class="lb-caption-input" type="text" maxlength="100" placeholder="写一句回忆配文，将在拍立得/画廊模式展示...">
+      <button class="btn-ghost" onclick="saveCurrentCaption()" style="background:rgba(133,206,209,.25);color:#B5E6E8;border:none;white-space:nowrap;">保存配文</button>
+    </div>
     <div class="modal-actions">
-      <button class="action-btn" style="margin:0;font-size:13.5px" onclick="showCurrentOnFrame()">立刻上墙展示</button>
-      <a class="action-btn secondary" id="lbDownload" style="margin:0;font-size:13.5px;background:rgba(255,255,255,.16);color:#fff;border:none;" download>下载原文件</a>
-      <button class="btn-danger" style="padding:13px;border-radius:13px;font-size:13.5px" onclick="deleteCurrentItem()">删除</button>
+      <button class="action-btn" style="margin:0;font-size:13px" onclick="showCurrentOnFrame()">立刻上墙</button>
+      <button class="action-btn secondary" id="lbFavBtn" style="margin:0;font-size:13px;background:rgba(133,206,209,.16);color:#B5E6E8;border:none;" onclick="toggleCurrentFav()">收藏</button>
+      <a class="action-btn secondary" id="lbDownload" style="margin:0;font-size:13px;background:rgba(255,255,255,.12);color:#fff;border:none;" download>原文件</a>
+      <button class="btn-danger" style="padding:12px 6px;border-radius:14px;font-size:13px" onclick="deleteCurrentItem()">删除</button>
     </div>
   </div>
 
@@ -457,9 +571,21 @@
   <script>
     let allItems = [];
     let currentPlayingIds = [];
+    let currentFilter = 'ALL';
     let selectMode = false;
     let selectedIds = new Set();
     let activeItem = null;
+
+    // Populate night schedule hour selectors
+    (function initHourSelects() {
+      const sStart = document.getElementById('setNightStart');
+      const sEnd = document.getElementById('setNightEnd');
+      for (let h = 0; h < 24; h++) {
+        const label = String(h).padStart(2, '0') + ':00';
+        sStart.add(new Option(label, h));
+        sEnd.add(new Option(label, h));
+      }
+    })();
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -477,18 +603,23 @@
       if (tab === 'settings' || tab === 'airdrop') fetchStatus();
     }
 
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderGrid();
+    }
+
     function fmtSize(bytes) {
-      if (bytes < 1024) return bytes + ' B';
+      if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
       if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
       if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
-      return (bytes / 1073741824).toFixed(2) + ' GB';
+      return (bytes / 1073741824).toFixed(1) + ' GB';
     }
 
     function fmtDur(ms) {
       const s = Math.max(1, Math.round(ms / 1000));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return m + ':' + String(r).padStart(2, '0');
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }
 
     function sourceLabel(src) {
@@ -498,31 +629,54 @@
       return '本机';
     }
 
+    function layoutLabel(tag) {
+      const map = {
+        DUAL_PORTRAIT: '横屏双竖图拼贴',
+        DUAL_LANDSCAPE: '竖屏双横图拼贴',
+        GALLERY_MAT: '画廊卡纸装裱',
+        POLAROID_STORY: '拍立得时光卡',
+        BLUR_FIT: '模糊氛围原图',
+        FULL_CROP: '全屏沉浸裁切',
+        VIDEO: '短视频播放中',
+        EMPTY: '等待传图'
+      };
+      return map[tag] || '单图展示';
+    }
+
     async function fetchStatus() {
       try {
         const res = await fetch('/api/status');
         const data = await res.json();
         document.getElementById('headerMeta').textContent =
-          `${data.photoCount} 张照片 · ${data.videoCount} 个视频 · ${fmtSize(data.totalSizeBytes)}`;
+          `${data.photoCount} 照片 · ${data.videoCount} 视频 · 精选 ${data.favoriteCount || 0}`;
         const pb = data.playback || {};
         currentPlayingIds = pb.currentIds || [];
-        document.getElementById('orientPill').textContent =
-          pb.screenOrientation === 'LANDSCAPE' ? '横屏展示中' : '竖屏展示中';
-        document.getElementById('btnPlayPause').textContent = pb.isPlaying ? '⏸ 暂停' : '▶ 继续播放';
+        document.getElementById('orientPill').textContent = pb.isNightStandby
+          ? '夜间待机'
+          : (pb.screenOrientation === 'LANDSCAPE' ? '横屏' : '竖屏');
+        document.getElementById('btnPlayPause').textContent = pb.isPlaying ? '暂停轮播' : '继续轮播';
+        document.getElementById('btnNightStandby').textContent = pb.isNightStandby ? '唤醒相册' : '夜间时钟待机';
         document.getElementById('playbackStatusText').textContent =
-          `${pb.isPlaying ? '正在自动轮播' : '已暂停轮播'} · ${pb.isDualMode ? '双竖图拼贴中' : '单图展示中'} · ${data.ip}`;
+          `${pb.isNightStandby ? '夜间护眼时钟待机中' : (pb.isPlaying ? '自动轮播中' : '已暂停')} · ${layoutLabel(pb.layoutTag)} · ${data.ip}`;
 
         document.getElementById('infoIpUrl').textContent = data.webUrl;
         document.getElementById('infoMdnsUrl').textContent = data.mdnsUrl;
+        document.getElementById('infoStorage').textContent =
+          `已用 ${fmtSize(data.totalSizeBytes)} / 可用 ${fmtSize(data.freeStorageBytes)}`;
 
         const s = data.settings || {};
         document.getElementById('setDisplayMode').value = s.displayMode || 'SMART_ADAPTIVE';
+        document.getElementById('setTransition').value = s.transitionEffect || 'RANDOM';
         document.getElementById('setInterval').value = String(s.slideIntervalSec || 12);
         document.getElementById('setPlayOrder').value = s.playOrder || 'NEWEST_FIRST';
         document.getElementById('setOrientation').value = s.orientationLock || 'AUTO';
+        document.getElementById('setNightEnabled').checked = !!s.nightModeEnabled;
+        document.getElementById('setNightStart').value = String(s.nightStartHour ?? 23);
+        document.getElementById('setNightEnd').value = String(s.nightEndHour ?? 7);
         document.getElementById('setKenBurns').checked = !!s.kenBurnsEnabled;
         document.getElementById('setVideoMuted').checked = !!s.videoMuted;
         document.getElementById('setShowClock').checked = !!s.showClock;
+        document.getElementById('setShowCaption').checked = s.showCaption !== false;
         document.getElementById('setShowQr').checked = !!s.showCornerQr;
         renderGrid();
       } catch (e) {
@@ -535,34 +689,43 @@
         const res = await fetch('/api/media');
         const data = await res.json();
         allItems = data.items || [];
-        document.getElementById('galleryMeta').textContent = allItems.length ? `（共 ${allItems.length} 项）` : '';
         renderGrid();
       } catch (e) {
         console.error(e);
       }
     }
 
+    function filteredItems() {
+      if (currentFilter === 'FAV') return allItems.filter(x => x.isFavorite);
+      if (currentFilter === 'PHOTO') return allItems.filter(x => x.mediaType === 'PHOTO');
+      if (currentFilter === 'VIDEO') return allItems.filter(x => x.mediaType === 'VIDEO');
+      return allItems;
+    }
+
     function renderGrid() {
       const grid = document.getElementById('galleryGrid');
       const empty = document.getElementById('emptyBox');
+      const list = filteredItems();
       grid.classList.toggle('selecting', selectMode);
-      if (!allItems.length) {
+      if (!list.length) {
         grid.innerHTML = '';
         empty.style.display = 'block';
         return;
       }
       empty.style.display = 'none';
-      grid.innerHTML = allItems.map(item => {
+      grid.innerHTML = list.map(item => {
         const isSel = selectedIds.has(item.id);
         const isNow = currentPlayingIds.includes(item.id);
-        const badge = item.mediaType === 'VIDEO'
-          ? `▶ ${fmtDur(item.durationMs || 0)}`
-          : sourceLabel(item.source);
+        const badge = item.mediaType === 'VIDEO' ? `▶ ${fmtDur(item.durationMs || 0)}` : sourceLabel(item.source);
+        const favIcon = item.isFavorite
+          ? `<span class="tile-fav"><svg width="13" height="13" viewBox="0 0 24 24" fill="#85CED1"><path d="M12 21s-8-5.3-8-11.3C4 6.5 6.4 4.2 9.1 4.2c1.6 0 2.6.8 2.9 1.9.3-1.1 1.3-1.9 2.9-1.9 2.7 0 5.1 2.3 5.1 5.5C20 15.7 12 21 12 21z"/></svg></span>`
+          : '';
         return `
           <div class="tile ${isSel ? 'selected' : ''}" onclick="onTileClick('${item.id}')">
             <img loading="lazy" src="/api/thumb/${item.id}" alt="">
             ${isNow ? '<span class="tile-now">展示中</span>' : ''}
             <span class="tile-badge">${badge}</span>
+            ${favIcon}
             <span class="tile-check">${isSel ? '✓' : ''}</span>
           </div>
         `;
@@ -582,12 +745,12 @@
       activeItem = item;
       document.getElementById('lbTitle').textContent =
         `${sourceLabel(item.source)} · ${item.width}×${item.height} · ${fmtSize(item.sizeBytes)}`;
+      document.getElementById('lbCaptionInput').value = item.caption || '';
+      document.getElementById('lbFavBtn').textContent = item.isFavorite ? '已收藏 ♥' : '加入收藏';
       const body = document.getElementById('lbBody');
-      if (item.mediaType === 'VIDEO') {
-        body.innerHTML = `<video src="/api/media/${item.id}" controls playsinline autoplay muted></video>`;
-      } else {
-        body.innerHTML = `<img src="/api/media/${item.id}" alt="">`;
-      }
+      body.innerHTML = item.mediaType === 'VIDEO'
+        ? `<video src="/api/media/${item.id}" controls playsinline autoplay muted></video>`
+        : `<img src="/api/media/${item.id}" alt="">`;
       const dl = document.getElementById('lbDownload');
       dl.href = `/api/media/${item.id}`;
       dl.download = item.originalName || item.fileName;
@@ -600,10 +763,41 @@
       activeItem = null;
     }
 
+    async function toggleCurrentFav() {
+      if (!activeItem) return;
+      const nextFav = !activeItem.isFavorite;
+      const res = await fetch(`/api/media/${activeItem.id}/meta`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isFavorite: nextFav })
+      });
+      if (res.ok) {
+        activeItem.isFavorite = nextFav;
+        document.getElementById('lbFavBtn').textContent = nextFav ? '已收藏 ♥' : '加入收藏';
+        showToast(nextFav ? '已加入家庭精选收藏' : '已取消收藏');
+        await refreshAll();
+      }
+    }
+
+    async function saveCurrentCaption() {
+      if (!activeItem) return;
+      const cap = document.getElementById('lbCaptionInput').value.trim();
+      const res = await fetch(`/api/media/${activeItem.id}/meta`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caption: cap })
+      });
+      if (res.ok) {
+        activeItem.caption = cap;
+        showToast('回忆配文已保存');
+        await refreshAll();
+      }
+    }
+
     async function showCurrentOnFrame() {
       if (!activeItem) return;
       await sendControl('show', activeItem.id);
-      showToast('已在闺蜜机上立刻展示 ✨');
+      showToast('已在闺蜜机上立刻展示');
       closeLightbox();
     }
 
@@ -645,44 +839,68 @@
       await refreshAll();
     }
 
+    // Parallel upload queue (up to 3 concurrent) with automatic 1x retry for rock-solid LAN transfer
     async function uploadFiles(files) {
       const list = Array.from(files || []);
       if (!list.length) return;
+      const caption = document.getElementById('batchCaption').value.trim();
       const box = document.getElementById('progressBox');
       const txt = document.getElementById('progressText');
       const pct = document.getElementById('progressPct');
       const bar = document.getElementById('progressBar');
       box.classList.add('show');
 
+      const progresses = new Array(list.length).fill(0);
+      let completed = 0;
       let success = 0;
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i];
-        txt.textContent = `正在上传 (${i + 1}/${list.length}) ${f.name || ''}`;
-        const ok = await uploadSingleFile(f, (loaded, total) => {
-          const overall = ((i + (total ? loaded / total : 0)) / list.length) * 100;
-          const p = Math.min(99, Math.round(overall));
-          pct.textContent = p + '%';
-          bar.style.width = p + '%';
-        });
-        if (ok) success++;
+      let cursor = 0;
+
+      function updateProgressUi() {
+        const sum = progresses.reduce((a, b) => a + b, 0);
+        const p = Math.min(99, Math.round((sum / list.length) * 100));
+        pct.textContent = p + '%';
+        bar.style.width = p + '%';
+        txt.textContent = `正在极速传输 (${completed}/${list.length})...`;
       }
+
+      async function worker() {
+        while (cursor < list.length) {
+          const idx = cursor++;
+          const file = list[idx];
+          let ok = await uploadSingleFile(file, caption, r => { progresses[idx] = r; updateProgressUi(); });
+          if (!ok) {
+            // Auto retry once on transient Wi-Fi drop
+            ok = await uploadSingleFile(file, caption, r => { progresses[idx] = r; updateProgressUi(); });
+          }
+          progresses[idx] = 1;
+          completed++;
+          if (ok) success++;
+          updateProgressUi();
+        }
+      }
+
+      const concurrency = Math.min(3, list.length);
+      await Promise.all(Array.from({ length: concurrency }, worker));
+
       pct.textContent = '100%';
       bar.style.width = '100%';
-      txt.textContent = `上传完成：成功 ${success} / ${list.length} 项 ✨`;
-      showToast(`已发送 ${success} 项到闺蜜机 ✨`);
+      txt.textContent = `传输完成：成功 ${success} / ${list.length} 项`;
+      document.getElementById('batchCaption').value = '';
+      showToast(`已发送 ${success} 项到闺蜜机相册`);
       setTimeout(() => box.classList.remove('show'), 2200);
       await refreshAll();
     }
 
-    function uploadSingleFile(file, onProgress) {
+    function uploadSingleFile(file, caption, onRatio) {
       return new Promise(resolve => {
         const xhr = new XMLHttpRequest();
         xhr.open('POST', '/api/upload?source=web');
-        xhr.upload.onprogress = e => onProgress(e.loaded, e.total);
+        xhr.upload.onprogress = e => onRatio(e.total ? e.loaded / e.total : 0.5);
         xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
         xhr.onerror = () => resolve(false);
         const fd = new FormData();
         fd.append('source', 'web');
+        if (caption) fd.append('caption', caption);
         fd.append('file', file, file.name || 'upload.jpg');
         xhr.send(fd);
       });
@@ -695,10 +913,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [key]: value })
         });
-        showToast('设置已同步到闺蜜机');
-        setTimeout(fetchStatus, 300);
+        showToast('已实时同步到闺蜜机');
+        setTimeout(fetchStatus, 280);
       } catch (e) {
-        showToast('同步失败');
+        showToast('同步失败，请检查 Wi-Fi');
       }
     }
 
@@ -709,7 +927,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(id ? { action, id } : { action })
         });
-        setTimeout(fetchStatus, 250);
+        setTimeout(fetchStatus, 260);
       } catch (e) {
         showToast('控制失败');
       }

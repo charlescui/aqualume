@@ -298,6 +298,13 @@ class MainActivity : AppCompatActivity() {
         }
         dualFirstFrame.outlineProvider = provider
         dualSecondFrame.outlineProvider = provider
+
+        val iconRadiusPx = resources.displayMetrics.density * 14f
+        findViewById<View>(R.id.welcomeBrandIcon).outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, iconRadiusPx)
+            }
+        }
     }
 
     private fun setupExoPlayer() {
@@ -1056,16 +1063,23 @@ class MainActivity : AppCompatActivity() {
     private fun setHudVisible(visible: Boolean) {
         hudVisible = visible
         mainHandler.removeCallbacks(hideHudRunnable)
+        val s = app.settings.current
+        val hasItems = app.mediaRepository.items.value.isNotEmpty()
         if (visible) {
             updateHudLabels()
             controlHud.visibility = View.VISIBLE
             controlHud.alpha = 0f
             controlHud.animate().alpha(1f).setDuration(200).start()
+            // Smoothly fade out bottom corner overlays so they never bleed through frosted HUD
+            clockOverlay.animate().alpha(0f).setDuration(180).start()
+            cornerQrPill.animate().alpha(0f).setDuration(180).start()
             resetHudAutoHide()
         } else {
             controlHud.animate().alpha(0f).setDuration(200).withEndAction {
                 controlHud.visibility = View.GONE
             }.start()
+            if (hasItems && s.showClock) clockOverlay.animate().alpha(1f).setDuration(220).start()
+            if (hasItems && s.showCornerQr) cornerQrPill.animate().alpha(1f).setDuration(220).start()
         }
     }
 

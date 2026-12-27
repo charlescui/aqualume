@@ -17,7 +17,7 @@ def build_and_sign(upload_url: str, out_signed: str):
         "WFWorkflowMinimumClientVersion": 900,
         "WFWorkflowClientVersion": "2605.0.5",
         "WFWorkflowIcon": {
-            "WFWorkflowIconStartColor": 4282601983,
+            "WFWorkflowIconStartColor": 4274264319,  # Watery Blue / Teal Aqua
             "WFWorkflowIconGlyphNumber": 59761,
         },
         "WFWorkflowHasShortcutInputVariables": True,
@@ -97,7 +97,7 @@ def build_and_sign(upload_url: str, out_signed: str):
         ],
     }
 
-    tmp_unsigned = out_signed + ".unsigned.tmp"
+    tmp_unsigned = os.path.join(os.path.dirname(out_signed), "_unsigned_tmp.shortcut")
     with open(tmp_unsigned, "wb") as f:
         plistlib.dump(workflow, f, fmt=plistlib.FMT_BINARY)
     try:

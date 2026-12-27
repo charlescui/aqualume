@@ -127,6 +127,9 @@ class PhotoHttpServer(
                 isGetOrHead && path == "/icon.svg" -> {
                     serveAsset(output, "web/icon.svg", "image/svg+xml", headOnly)
                 }
+                isGetOrHead && path == "/apple-touch-icon.png" -> {
+                    serveAsset(output, "web/apple-touch-icon.png", "image/png", headOnly)
+                }
                 isGetOrHead && path == "/api/status" -> {
                     handleStatus(output)
                 }
@@ -143,6 +146,19 @@ class PhotoHttpServer(
                 }
                 method == "POST" && path == "/api/upload" -> {
                     handleUpload(input, output, headers, queryMap)
+                }
+                method == "POST" && path.startsWith("/api/media/") && path.endsWith("/meta") -> {
+                    val id = path.removePrefix("/api/media/").removeSuffix("/meta").trim('/')
+                    val body = readBodyToByteArray(input, headers, MAX_JSON_BODY)
+                    val json = JSONObject(String(body, Charsets.UTF_8))
+                    val fav = if (json.has("isFavorite")) json.optBoolean("isFavorite") else null
+                    val cap = if (json.has("caption")) json.optString("caption") else null
+                    val updated = repository.updateMetadata(id, isFavorite = fav, caption = cap)
+                    if (updated != null) {
+                        sendJson(output, 200, JSONObject().put("ok", true).put("item", updated.toJson()))
+                    } else {
+                        sendJson(output, 404, JSONObject().put("error", "Media not found"))
+                    }
                 }
                 method == "DELETE" && path.startsWith("/api/media/") -> {
                     val id = path.removePrefix("/api/media/").substringBefore('/')
@@ -192,6 +208,7 @@ class PhotoHttpServer(
         val items = repository.items.value
         val playback = controlBus.playbackState.value
         val ip = NetworkUtils.getLocalIpv4Address()
+        val freeBytes = runCatching { context.getExternalFilesDir(null)?.usableSpace ?: 0L }.getOrDefault(0L)
         val json = JSONObject().apply {
             put("deviceName", "${Build.MANUFACTURER} ${Build.MODEL}")
             put("serviceName", NetworkUtils.SERVICE_DISPLAY_NAME)
@@ -203,12 +220,16 @@ class PhotoHttpServer(
             put("totalCount", items.size)
             put("photoCount", items.count { it.mediaType == MediaType.PHOTO })
             put("videoCount", items.count { it.mediaType == MediaType.VIDEO })
+            put("favoriteCount", items.count { it.isFavorite })
             put("totalSizeBytes", repository.totalSizeBytes())
+            put("freeStorageBytes", freeBytes)
             put("settings", settings.current.toJson())
             put("playback", JSONObject().apply {
                 put("isPlaying", playback.isPlaying)
                 put("currentIds", JSONArray(playback.currentIds))
+                put("layoutTag", playback.layoutTag)
                 put("isDualMode", playback.isDualMode)
+                put("isNightStandby", playback.isNightStandby)
                 put("screenOrientation", playback.screenOrientation)
             })
         }
@@ -246,6 +267,7 @@ class PhotoHttpServer(
             "next" -> controlBus.send(RemoteCommand.Next)
             "prev" -> controlBus.send(RemoteCommand.Previous)
             "togglePlay" -> controlBus.send(RemoteCommand.TogglePlayPause)
+            "toggleNight" -> controlBus.send(RemoteCommand.ToggleNightStandby)
             "show" -> {
                 val id = json.optString("id", "")
                 if (id.isNotBlank()) controlBus.send(RemoteCommand.ShowItem(id))
@@ -269,6 +291,7 @@ class PhotoHttpServer(
         var source = query["source"]?.takeIf { it.isNotBlank() }
             ?: headers["x-source"]?.takeIf { it.isNotBlank() }
             ?: "web"
+        val queryCaption = query["caption"]?.trim().orEmpty()
 
         val savedItems = mutableListOf<MediaItem>()
 
@@ -283,14 +306,13 @@ class PhotoHttpServer(
                 FileOutputStream(rawTemp).use { fos ->
                     copyRequestBody(input, headers, fos)
                 }
-                val parsed = parseMultipartFile(rawTemp, boundary, source)
+                val parsed = parseMultipartFile(rawTemp, boundary, source, queryCaption)
                 savedItems.addAll(parsed.first)
                 if (parsed.second != null) source = parsed.second!!
             } finally {
                 rawTemp.delete()
             }
         } else {
-            // Raw binary upload (e.g. from Apple Shortcuts WFHTTPBodyType=File)
             val rawTemp = File.createTempFile("raw_up_", ".tmp", context.cacheDir)
             try {
                 FileOutputStream(rawTemp).use { fos ->
@@ -301,7 +323,7 @@ class PhotoHttpServer(
                     ?: headers["x-filename"]
                 if (rawTemp.length() > 0) {
                     val item = rawTemp.inputStream().use { ins ->
-                        repository.saveUploadedStream(ins, origName, contentType, source, emitEvent = false)
+                        repository.saveUploadedStream(ins, origName, contentType, source, caption = queryCaption, emitEvent = false)
                     }
                     if (item != null) savedItems.add(item)
                 }
@@ -332,11 +354,13 @@ class PhotoHttpServer(
     private fun parseMultipartFile(
         file: File,
         boundary: String,
-        defaultSource: String
+        defaultSource: String,
+        defaultCaption: String
     ): Pair<List<MediaItem>, String?> {
         val boundaryBytes = "--$boundary".toByteArray(Charsets.ISO_8859_1)
         val saved = mutableListOf<MediaItem>()
         var detectedSource: String? = null
+        var detectedCaption: String = defaultCaption
 
         val fileLen = file.length()
         if (fileLen <= boundaryBytes.size) return saved to null
@@ -407,6 +431,13 @@ class PhotoHttpServer(
                     detectedSource = String(sBytes, Charsets.UTF_8).trim().ifBlank { null }
                     continue
                 }
+                if (fieldName == "caption" && fileName == null && bodyLen < 512) {
+                    raf.seek(bodyStart)
+                    val cBytes = ByteArray(bodyLen.toInt())
+                    raf.readFully(cBytes)
+                    detectedCaption = String(cBytes, Charsets.UTF_8).trim()
+                    continue
+                }
 
                 if (fileName != null || (partMime != null && !partMime.startsWith("text/"))) {
                     val partStream = BoundedRafInputStream(raf, bodyStart, bodyLen)
@@ -415,6 +446,7 @@ class PhotoHttpServer(
                         fileName,
                         partMime,
                         detectedSource ?: defaultSource,
+                        caption = detectedCaption,
                         emitEvent = false
                     )
                     if (item != null) saved.add(item)

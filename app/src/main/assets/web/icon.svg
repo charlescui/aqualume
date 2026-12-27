@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="28" fill="#18181b"/>
-  <rect x="20" y="22" width="80" height="76" rx="14" fill="#f43f5e"/>
-  <rect x="28" y="30" width="64" height="50" rx="6" fill="#fff1f2"/>
-  <path d="M28 70 L46 50 L61 65 L71 54 L92 75 L92 80 L28 80 Z" fill="#fb7185"/>
-  <circle cx="72" cy="44" r="6" fill="#f59e0b"/>
+  <defs>
+    <linearGradient id="aq" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B5E6E8"/>
+      <stop offset="55%" stop-color="#85CED1"/>
+      <stop offset="100%" stop-color="#3B939A"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#E6F7F8" stop-opacity="0.88"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="url(#aq)"/>
+  <rect x="20" y="22" width="80" height="76" rx="16" fill="url(#glass)"/>
+  <rect x="28" y="30" width="64" height="48" rx="8" fill="#133840"/>
+  <path d="M28 66 C42 52 54 62 66 54 C76 47 84 53 92 58 L92 78 L28 78 Z" fill="#85CED1"/>
+  <path d="M28 71 C44 63 60 72 78 65 C84 63 88 64 92 66 L92 78 L28 78 Z" fill="#B5E6E8" opacity="0.72"/>
+  <circle cx="74" cy="43" r="6" fill="#E6FAFB"/>
 </svg>

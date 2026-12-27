@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
-import android.graphics.Matrix
 import android.media.MediaMetadataRetriever
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
@@ -15,10 +14,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.UUID
 
@@ -66,13 +65,14 @@ class MediaRepository(private val context: Context) {
         originalName: String?,
         declaredMime: String?,
         source: String,
+        caption: String = "",
         emitEvent: Boolean = true
     ): MediaItem? {
         if (bytes.isEmpty()) return null
         val tempFile = File.createTempFile("upload_", ".tmp", context.cacheDir)
         try {
             FileOutputStream(tempFile).use { it.write(bytes) }
-            return ingestTempFile(tempFile, originalName, declaredMime, source, emitEvent)
+            return ingestTempFile(tempFile, originalName, declaredMime, source, caption, emitEvent)
         } finally {
             if (tempFile.exists()) tempFile.delete()
         }
@@ -83,6 +83,7 @@ class MediaRepository(private val context: Context) {
         originalName: String?,
         declaredMime: String?,
         source: String,
+        caption: String = "",
         emitEvent: Boolean = true
     ): MediaItem? {
         val tempFile = File.createTempFile("upload_", ".tmp", context.cacheDir)
@@ -98,10 +99,37 @@ class MediaRepository(private val context: Context) {
                 }
                 if (total <= 0L) return null
             }
-            return ingestTempFile(tempFile, originalName, declaredMime, source, emitEvent)
+            return ingestTempFile(tempFile, originalName, declaredMime, source, caption, emitEvent)
         } finally {
             if (tempFile.exists()) tempFile.delete()
         }
+    }
+
+    fun updateMetadata(id: String, isFavorite: Boolean? = null, caption: String? = null): MediaItem? {
+        synchronized(lock) {
+            val current = _items.value
+            var updatedItem: MediaItem? = null
+            val nextList = current.map { item ->
+                if (item.id == id) {
+                    item.copy(
+                        isFavorite = isFavorite ?: item.isFavorite,
+                        caption = caption?.trim()?.take(120) ?: item.caption
+                    ).also { updatedItem = it }
+                } else {
+                    item
+                }
+            }
+            if (updatedItem != null) {
+                _items.value = nextList
+                saveIndexLocked(nextList)
+            }
+            return updatedItem
+        }
+    }
+
+    fun toggleFavorite(id: String): MediaItem? {
+        val cur = _items.value.firstOrNull { it.id == id } ?: return null
+        return updateMetadata(id, isFavorite = !cur.isFavorite)
     }
 
     fun emitBatchEvent(items: List<MediaItem>, source: String) {
@@ -115,6 +143,7 @@ class MediaRepository(private val context: Context) {
         originalName: String?,
         declaredMime: String?,
         source: String,
+        caption: String,
         emitEvent: Boolean
     ): MediaItem? {
         val header = ByteArray(64)
@@ -127,7 +156,8 @@ class MediaRepository(private val context: Context) {
 
         val (ext, mime, mediaType) = detected
         val id = UUID.randomUUID().toString().replace("-", "").take(16)
-        val fileName = "${System.currentTimeMillis()}_$id.$ext"
+        val now = System.currentTimeMillis()
+        val fileName = "${now}_$id.$ext"
         val destFile = File(albumDir, fileName)
 
         if (!tempFile.renameTo(destFile)) {
@@ -135,8 +165,8 @@ class MediaRepository(private val context: Context) {
             tempFile.delete()
         }
 
-        val (width, height, durationMs) = probeMediaDimensions(destFile, mediaType)
-        val orientation = classifyOrientation(width, height)
+        val probe = probeMedia(destFile, mediaType, now)
+        val orientation = classifyOrientation(probe.width, probe.height)
         val safeOriginalName = originalName?.takeIf { it.isNotBlank() } ?: fileName
 
         val item = MediaItem(
@@ -145,16 +175,18 @@ class MediaRepository(private val context: Context) {
             originalName = safeOriginalName,
             mimeType = mime,
             mediaType = mediaType,
-            width = width,
-            height = height,
+            width = probe.width,
+            height = probe.height,
             orientation = orientation,
-            durationMs = durationMs,
+            durationMs = probe.durationMs,
             sizeBytes = destFile.length(),
-            addedAt = System.currentTimeMillis(),
-            source = source
+            addedAt = now,
+            takenAt = probe.takenAt,
+            source = source,
+            isFavorite = false,
+            caption = caption.trim().take(120)
         )
 
-        // Pre-generate thumbnail so mobile web UI is instant
         generateThumbnail(item, destFile, File(thumbDir, "$id.jpg"))
 
         synchronized(lock) {
@@ -166,7 +198,7 @@ class MediaRepository(private val context: Context) {
         if (emitEvent) {
             _incomingEvents.tryEmit(IncomingMediaEvent(listOf(item), source))
         }
-        Log.i(TAG, "Saved media: id=$id type=$mediaType ${width}x$height $orientation source=$source size=${item.sizeBytes}")
+        Log.i(TAG, "Saved media: id=$id type=$mediaType ${probe.width}x${probe.height} $orientation source=$source size=${item.sizeBytes}")
         return item
     }
 
@@ -215,7 +247,6 @@ class MediaRepository(private val context: Context) {
                     Log.e(TAG, "Failed reading index.json", e)
                 }
             }
-            // Recover any orphaned media files on disk not in index.json
             val knownFiles = loaded.map { it.fileName }.toSet()
             albumDir.listFiles()?.forEach { file ->
                 if (file.isFile && file.name != "index.json" && file.name !in knownFiles) {
@@ -223,7 +254,7 @@ class MediaRepository(private val context: Context) {
                     val len = runCatching { file.inputStream().use { it.read(header) } }.getOrDefault(0)
                     val detected = detectFormat(header, len.coerceAtLeast(0), file.name, null)
                     if (detected != null) {
-                        val (w, h, dur) = probeMediaDimensions(file, detected.third)
+                        val probe = probeMedia(file, detected.third, file.lastModified())
                         loaded.add(
                             MediaItem(
                                 id = UUID.randomUUID().toString().replace("-", "").take(16),
@@ -231,12 +262,13 @@ class MediaRepository(private val context: Context) {
                                 originalName = file.name,
                                 mimeType = detected.second,
                                 mediaType = detected.third,
-                                width = w,
-                                height = h,
-                                orientation = classifyOrientation(w, h),
-                                durationMs = dur,
+                                width = probe.width,
+                                height = probe.height,
+                                orientation = classifyOrientation(probe.width, probe.height),
+                                durationMs = probe.durationMs,
                                 sizeBytes = file.length(),
                                 addedAt = file.lastModified(),
+                                takenAt = probe.takenAt,
                                 source = "local"
                             )
                         )
@@ -261,13 +293,96 @@ class MediaRepository(private val context: Context) {
         }
     }
 
+    private data class ProbeResult(
+        val width: Int,
+        val height: Int,
+        val durationMs: Long,
+        val takenAt: Long
+    )
+
+    private fun probeMedia(file: File, mediaType: MediaType, fallbackTime: Long): ProbeResult {
+        return if (mediaType == MediaType.VIDEO) {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(file.absolutePath)
+                var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+                var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+                val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                val dur = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                if (rot == 90 || rot == 270) {
+                    val tmp = w; w = h; h = tmp
+                }
+                ProbeResult(w.coerceAtLeast(1), h.coerceAtLeast(1), dur, fallbackTime)
+            } catch (e: Exception) {
+                Log.w(TAG, "Video probe failed: ${file.name}", e)
+                ProbeResult(1920, 1080, 0L, fallbackTime)
+            } finally {
+                runCatching { retriever.release() }
+            }
+        } else {
+            var takenAt = fallbackTime
+            try {
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, opts)
+                var w = opts.outWidth
+                var h = opts.outHeight
+                var swappedByExif = false
+                try {
+                    val exif = ExifInterface(file.absolutePath)
+                    val orient = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                    if (orient == ExifInterface.ORIENTATION_ROTATE_90 ||
+                        orient == ExifInterface.ORIENTATION_ROTATE_270 ||
+                        orient == ExifInterface.ORIENTATION_TRANSPOSE ||
+                        orient == ExifInterface.ORIENTATION_TRANSVERSE
+                    ) {
+                        val tmp = w; w = h; h = tmp
+                        swappedByExif = true
+                    }
+                    val dateStr = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                        ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
+                    if (!dateStr.isNullOrBlank()) {
+                        runCatching {
+                            val parsed = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).parse(dateStr)
+                            if (parsed != null && parsed.time > 946684800000L) {
+                                takenAt = parsed.time
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+                if (w <= 0 || h <= 0) {
+                    val src = ImageDecoder.createSource(file)
+                    ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                        w = info.size.width
+                        h = info.size.height
+                        decoder.setTargetSampleSize(8)
+                    }.recycle()
+                } else if (!swappedByExif && file.extension.equals("heic", ignoreCase = true)) {
+                    runCatching {
+                        val src = ImageDecoder.createSource(file)
+                        val bmp = ImageDecoder.decodeBitmap(src) { decoder, _, _ ->
+                            decoder.setTargetSampleSize(16)
+                        }
+                        if ((bmp.width > bmp.height) != (w > h)) {
+                            val tmp = w; w = h; h = tmp
+                        }
+                        bmp.recycle()
+                    }
+                }
+                ProbeResult(w.coerceAtLeast(1), h.coerceAtLeast(1), 0L, takenAt)
+            } catch (e: Exception) {
+                Log.w(TAG, "Photo probe failed: ${file.name}", e)
+                ProbeResult(1920, 1080, 0L, fallbackTime)
+            }
+        }
+    }
+
     private fun detectFormat(
         header: ByteArray,
         len: Int,
         originalName: String?,
         declaredMime: String?
     ): Triple<String, String, MediaType>? {
-        // 1. Magic bytes detection (most reliable, handles raw Shortcut uploads with no filename)
         if (len >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte()) {
             return Triple("jpg", "image/jpeg", MediaType.PHOTO)
         }
@@ -304,7 +419,6 @@ class MediaRepository(private val context: Context) {
             return Triple("webm", "video/webm", MediaType.VIDEO)
         }
 
-        // 2. Fallback to extension or MIME type
         val ext = originalName?.substringAfterLast('.', "")?.lowercase(Locale.US) ?: ""
         val mime = declaredMime?.lowercase(Locale.US)?.substringBefore(';')?.trim() ?: ""
         return when {
@@ -319,75 +433,6 @@ class MediaRepository(private val context: Context) {
             mime.startsWith("image/") -> Triple("jpg", mime, MediaType.PHOTO)
             mime.startsWith("video/") -> Triple("mp4", mime, MediaType.VIDEO)
             else -> null
-        }
-    }
-
-    private fun probeMediaDimensions(file: File, mediaType: MediaType): Triple<Int, Int, Long> {
-        return if (mediaType == MediaType.VIDEO) {
-            val retriever = MediaMetadataRetriever()
-            try {
-                retriever.setDataSource(file.absolutePath)
-                var w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
-                var h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
-                val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-                val dur = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                if (rot == 90 || rot == 270) {
-                    val tmp = w; w = h; h = tmp
-                }
-                Triple(w, h, dur)
-            } catch (e: Exception) {
-                Log.w(TAG, "Video probe failed: ${file.name}", e)
-                Triple(1920, 1080, 0L)
-            } finally {
-                runCatching { retriever.release() }
-            }
-        } else {
-            try {
-                // First try BitmapFactory bounds (fast for JPG/PNG/WebP/HEIC on Android 10+)
-                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeFile(file.absolutePath, opts)
-                var w = opts.outWidth
-                var h = opts.outHeight
-                var swappedByExif = false
-                try {
-                    val exif = ExifInterface(file.absolutePath)
-                    val orient = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-                    if (orient == ExifInterface.ORIENTATION_ROTATE_90 ||
-                        orient == ExifInterface.ORIENTATION_ROTATE_270 ||
-                        orient == ExifInterface.ORIENTATION_TRANSPOSE ||
-                        orient == ExifInterface.ORIENTATION_TRANSVERSE
-                    ) {
-                        val tmp = w; w = h; h = tmp
-                        swappedByExif = true
-                    }
-                } catch (_: Exception) {
-                }
-                if (w <= 0 || h <= 0) {
-                    // Fallback to ImageDecoder (always handles HEIC + EXIF automatically!)
-                    val src = ImageDecoder.createSource(file)
-                    ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
-                        w = info.size.width
-                        h = info.size.height
-                        decoder.setTargetSampleSize(8)
-                    }.recycle()
-                } else if (!swappedByExif && file.extension.equals("heic", ignoreCase = true)) {
-                    // Verify true post-rotation dimensions for HEIC via ImageDecoder header
-                    runCatching {
-                        val src = ImageDecoder.createSource(file)
-                        val bmp = ImageDecoder.decodeBitmap(src) { decoder, _, _ ->
-                            decoder.setTargetSampleSize(16)
-                        }
-                        if ((bmp.width > bmp.height) != (w > h)) {
-                            val tmp = w; w = h; h = tmp
-                        }
-                        bmp.recycle()
-                    }
-                }
-                Triple(w.coerceAtLeast(1), h.coerceAtLeast(1), 0L)
-            } catch (e: Exception) {
-                Log.w(TAG, "Photo probe failed: ${file.name}", e)
-                Triple(1920, 1080, 0L)
-            }
         }
     }
 
@@ -433,7 +478,7 @@ class MediaRepository(private val context: Context) {
             if (bitmap != null) {
                 val scaled = scaleDownIfNeeded(bitmap, THUMB_MAX_SIDE)
                 FileOutputStream(destThumb).use { out ->
-                    scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+                    scaled.compress(Bitmap.CompressFormat.JPEG, 84, out)
                 }
                 if (scaled !== bitmap) scaled.recycle()
                 bitmap.recycle()

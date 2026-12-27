@@ -9,20 +9,31 @@ import com.guimi.photoframe.data.PlayOrder
 sealed class SlideEntry {
     data class SinglePhoto(val item: MediaItem) : SlideEntry()
     data class DualPortrait(val left: MediaItem, val right: MediaItem) : SlideEntry()
+    data class DualLandscape(val top: MediaItem, val bottom: MediaItem) : SlideEntry()
     data class Video(val item: MediaItem) : SlideEntry()
 
     val ids: List<String>
         get() = when (this) {
             is SinglePhoto -> listOf(item.id)
             is DualPortrait -> listOf(left.id, right.id)
+            is DualLandscape -> listOf(top.id, bottom.id)
             is Video -> listOf(item.id)
+        }
+
+    val primaryItem: MediaItem
+        get() = when (this) {
+            is SinglePhoto -> item
+            is DualPortrait -> left
+            is DualLandscape -> top
+            is Video -> item
         }
 }
 
 /**
- * Smart slideshow deck builder that automatically pairs consecutive portrait photos
- * into elegant side-by-side dual-portrait slides when displayed on a landscape screen
- * in SMART_ADAPTIVE mode.
+ * Adaptive family slideshow scheduler:
+ * - Landscape + SMART_ADAPTIVE: automatically pairs two PORTRAIT photos side-by-side
+ * - Portrait + SMART_ADAPTIVE: automatically pairs two LANDSCAPE photos stacked top-and-bottom
+ * - Supports FAVORITES_ONLY filter (with graceful fallback if user hasn't favorited any yet)
  */
 class SlideshowDeck {
 
@@ -43,22 +54,28 @@ class SlideshowDeck {
             return null
         }
 
+        val sourcePool = if (playOrder == PlayOrder.FAVORITES_ONLY) {
+            items.filter { it.isFavorite }.ifEmpty { items }
+        } else {
+            items
+        }
+
         val ordered = when (playOrder) {
-            PlayOrder.NEWEST_FIRST -> items.sortedByDescending { it.addedAt }
-            PlayOrder.OLDEST_FIRST -> items.sortedBy { it.addedAt }
+            PlayOrder.NEWEST_FIRST, PlayOrder.FAVORITES_ONLY -> sourcePool.sortedByDescending { it.addedAt }
+            PlayOrder.OLDEST_FIRST -> sourcePool.sortedBy { it.takenAt }
             PlayOrder.SHUFFLE -> {
-                val byId = items.associateBy { it.id }
+                val byId = sourcePool.associateBy { it.id }
                 val existing = lastOrderSeed.mapNotNull { byId[it] }
                 val existingIds = existing.map { it.id }.toSet()
-                val fresh = items.filterNot { it.id in existingIds }.shuffled()
-                val combined = if (existing.isEmpty()) items.shuffled() else fresh + existing
+                val fresh = sourcePool.filterNot { it.id in existingIds }.shuffled()
+                val combined = if (existing.isEmpty()) sourcePool.shuffled() else fresh + existing
                 lastOrderSeed = combined.map { it.id }
                 combined
             }
         }
 
         val built = mutableListOf<SlideEntry>()
-        val allowDual = isLandscape && displayMode == DisplayMode.SMART_ADAPTIVE
+        val allowDual = displayMode == DisplayMode.SMART_ADAPTIVE
         val used = HashSet<String>()
 
         for (i in ordered.indices) {
@@ -68,19 +85,19 @@ class SlideshowDeck {
 
             if (item.mediaType == MediaType.VIDEO) {
                 built.add(SlideEntry.Video(item))
-            } else if (allowDual && item.orientation == MediaOrientation.PORTRAIT) {
-                // Find the nearest unused portrait photo to pair with
-                var partner: MediaItem? = null
-                for (j in i + 1 until ordered.size) {
-                    val cand = ordered[j]
-                    if (cand.id !in used && cand.mediaType == MediaType.PHOTO && cand.orientation == MediaOrientation.PORTRAIT) {
-                        partner = cand
-                        break
-                    }
-                }
+            } else if (allowDual && isLandscape && item.orientation == MediaOrientation.PORTRAIT) {
+                val partner = findUnusedPartner(ordered, i + 1, used, MediaOrientation.PORTRAIT)
                 if (partner != null) {
                     used.add(partner.id)
                     built.add(SlideEntry.DualPortrait(item, partner))
+                } else {
+                    built.add(SlideEntry.SinglePhoto(item))
+                }
+            } else if (allowDual && !isLandscape && item.orientation == MediaOrientation.LANDSCAPE) {
+                val partner = findUnusedPartner(ordered, i + 1, used, MediaOrientation.LANDSCAPE)
+                if (partner != null) {
+                    used.add(partner.id)
+                    built.add(SlideEntry.DualLandscape(item, partner))
                 } else {
                     built.add(SlideEntry.SinglePhoto(item))
                 }
@@ -97,6 +114,21 @@ class SlideshowDeck {
             currentIndex = currentIndex.coerceIn(0, (entries.size - 1).coerceAtLeast(0))
         }
         return entries.getOrNull(currentIndex)
+    }
+
+    private fun findUnusedPartner(
+        ordered: List<MediaItem>,
+        startIdx: Int,
+        used: Set<String>,
+        targetOrientation: MediaOrientation
+    ): MediaItem? {
+        for (j in startIdx until ordered.size) {
+            val cand = ordered[j]
+            if (cand.id !in used && cand.mediaType == MediaType.PHOTO && cand.orientation == targetOrientation) {
+                return cand
+            }
+        }
+        return null
     }
 
     fun current(): SlideEntry? = entries.getOrNull(currentIndex)

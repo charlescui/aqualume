@@ -69,6 +69,9 @@ class PhotoFrameService : Service() {
             runCatching { SystemScreensaverHelper.reinforceIfPreferred(this) }
         }, 12_000L)
 
+        // Ensure scheduled screen-off & auto-wake alarms are always armed
+        runCatching { com.guimi.photoframe.power.ScreenScheduleManager.rescheduleAll(this, app.settings.current) }
+
         val ip = NetworkUtils.getLocalIpv4Address()
         ArmsAnalytics.trackServiceStarted(
             hasWifiIp = ip.isNotBlank() && ip != "127.0.0.1",

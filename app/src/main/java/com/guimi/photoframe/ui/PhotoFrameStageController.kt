@@ -50,6 +50,8 @@ import com.guimi.photoframe.data.PlayOrder
 import com.guimi.photoframe.data.PlaybackState
 import com.guimi.photoframe.data.RemoteCommand
 import com.guimi.photoframe.data.TransitionEffect
+import com.guimi.photoframe.power.ScreenOffScheduleCalculator
+import com.guimi.photoframe.power.ScreenPowerController
 import com.guimi.photoframe.util.NetworkUtils
 import com.guimi.photoframe.util.QrCodeUtil
 import com.guimi.photoframe.util.SystemScreensaverHelper
@@ -77,7 +79,9 @@ class PhotoFrameStageController(
     private val scope: CoroutineScope,
     private val isDreamMode: Boolean,
     private val onRequestOrientation: ((Int) -> Unit)? = null,
-    private val onExitRequested: (() -> Unit)? = null
+    private val onExitRequested: (() -> Unit)? = null,
+    private val onScreenOffChanged: ((Boolean) -> Unit)? = null,
+    private val onRequestEnableDeviceAdmin: (() -> Unit)? = null
 ) {
 
     private val deck = SlideshowDeck()
@@ -147,6 +151,7 @@ class PhotoFrameStageController(
     private val settingsDrawerOverlay: View = rootView.findViewById(R.id.settingsDrawerOverlay)
     private val settingsDrawerPanel: View = rootView.findViewById(R.id.settingsDrawerPanel)
     private val settingsDrawerContent: LinearLayout = rootView.findViewById(R.id.settingsDrawerContent)
+    private val screenOffOverlay: View = rootView.findViewById(R.id.screenOffOverlay)
 
     // Playback & Ambient State
     private var exoPlayer: ExoPlayer? = null
@@ -154,6 +159,12 @@ class PhotoFrameStageController(
     private var manualNightStandby: Boolean = false
     private var nightOverrideWakeUntilMs: Long = 0L
     private var isCurrentlyInNightStandby: Boolean = false
+    private var manualScreenOff: Boolean = false
+    private var screenOffOverrideWakeUntilMs: Long = 0L
+    private var isCurrentlyInScreenOff: Boolean = false
+    private var currentScreenOffReason: String = ""
+    private var preScreenOffPendingReason: String? = null
+    private var preScreenOffCountdownSec: Int = 0
     private var currentSlide: SlideEntry? = null
     private var slideTimerJob: Job? = null
     private var kenBurnsAnim: AnimatorSet? = null
@@ -187,8 +198,28 @@ class PhotoFrameStageController(
             mainHandler.postDelayed(this, 10_000L)
         }
     }
+    private val preScreenOffTickRunnable: Runnable = object : Runnable {
+        override fun run() {
+            val reason = preScreenOffPendingReason ?: return
+            if (preScreenOffCountdownSec <= 1) {
+                preScreenOffPendingReason = null
+                preScreenOffCountdownSec = 0
+                if (reason == "countdown") {
+                    app.settings.update { it.copy(countdownOffAtMs = 0L) }
+                    manualScreenOff = true
+                }
+                applyScreenOffUi(enterScreenOff = true, reason = reason)
+            } else {
+                preScreenOffCountdownSec -= 1
+                showPreScreenOffBanner(preScreenOffCountdownSec, reason)
+                mainHandler.postDelayed(this, 1_000L)
+            }
+        }
+    }
 
     fun start() {
+        rootContainer.keepScreenOn = true
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
         setupAmbientBlurEffect()
         setupRoundedFrames()
@@ -213,7 +244,7 @@ class PhotoFrameStageController(
         refreshQrAndUrls()
         mainHandler.removeCallbacks(clockTickRunnable)
         mainHandler.post(clockTickRunnable)
-        if (currentSlide is SlideEntry.Video && isPlaying && !isCurrentlyInNightStandby) {
+        if (currentSlide is SlideEntry.Video && isPlaying && !isCurrentlyInNightStandby && !isCurrentlyInScreenOff) {
             exoPlayer?.play()
         }
     }
@@ -365,6 +396,12 @@ class PhotoFrameStageController(
         }
 
         nightStandbyOverlay.setOnClickListener { wakeFromNightStandby() }
+        screenOffOverlay.setOnClickListener { wakeFromScreenOff("user_touch") }
+        incomingBanner.setOnClickListener {
+            if (preScreenOffPendingReason != null) {
+                snoozePreScreenOff()
+            }
+        }
         cornerQrPill.setOnClickListener { openQrModal() }
         topExitDreamPill.setOnClickListener { onExitRequested?.invoke() }
         btnHudExitDream.setOnClickListener { onExitRequested?.invoke() }
@@ -497,6 +534,12 @@ class PhotoFrameStageController(
                     "aigc_morph" -> "AI 时光变画"
                     else -> "局域网"
                 }
+                if (isCurrentlyInScreenOff) {
+                    // Stay silently asleep when family uploads photos overnight; update deck for morning wake-up
+                    lastDirectionForward = true
+                    rebuildDeckAndShow(preserveId = first.id, forceRefresh = true)
+                    return@collect
+                }
                 if (isCurrentlyInNightStandby) wakeFromNightStandby()
                 val msg = if (first.isAiGenerated) {
                     "新画境已就绪 · ${first.aiStyleName.ifBlank { sourceCn }}"
@@ -520,25 +563,45 @@ class PhotoFrameStageController(
             app.remoteControlBus.commands.collect { cmd ->
                 when (cmd) {
                     RemoteCommand.Next -> {
+                        if (isCurrentlyInScreenOff) wakeFromScreenOff("remote_web")
                         if (isCurrentlyInNightStandby) wakeFromNightStandby()
                         lastDirectionForward = true
                         showSlide(deck.next())
                     }
                     RemoteCommand.Previous -> {
+                        if (isCurrentlyInScreenOff) wakeFromScreenOff("remote_web")
                         if (isCurrentlyInNightStandby) wakeFromNightStandby()
                         lastDirectionForward = false
                         showSlide(deck.previous())
                     }
-                    RemoteCommand.TogglePlayPause -> togglePlayPause()
-                    RemoteCommand.ToggleNightStandby -> toggleNightStandby()
+                    RemoteCommand.TogglePlayPause -> {
+                        if (isCurrentlyInScreenOff) wakeFromScreenOff("remote_web")
+                        togglePlayPause()
+                    }
+                    RemoteCommand.ToggleNightStandby -> {
+                        if (isCurrentlyInScreenOff) wakeFromScreenOff("remote_web")
+                        toggleNightStandby()
+                    }
                     is RemoteCommand.ShowItem -> {
+                        if (isCurrentlyInScreenOff) wakeFromScreenOff("remote_web")
                         if (isCurrentlyInNightStandby) wakeFromNightStandby()
                         val slide = deck.jumpToItem(cmd.id)
                         if (slide != null) showSlide(slide)
                     }
                     RemoteCommand.ShowQrDialog -> {
+                        if (isCurrentlyInScreenOff) wakeFromScreenOff("remote_web")
                         if (isCurrentlyInNightStandby) wakeFromNightStandby()
                         openQrModal()
+                    }
+                    is RemoteCommand.ScreenOffNow -> {
+                        val isImmediate = cmd.trigger != "scheduled_alarm"
+                        enterScreenOff(trigger = cmd.trigger, immediate = isImmediate)
+                    }
+                    is RemoteCommand.WakeScreenNow -> {
+                        wakeFromScreenOff(trigger = cmd.trigger)
+                    }
+                    is RemoteCommand.SetSleepCountdown -> {
+                        applySleepCountdownMinutes(cmd.minutes, trigger = "remote_web")
                     }
                 }
             }
@@ -977,8 +1040,104 @@ class PhotoFrameStageController(
         } else false
     }
 
+    fun wakeFromScreenOff(trigger: String = "manual") {
+        cancelPreScreenOffCountdown()
+        val wasOff = isCurrentlyInScreenOff
+        manualScreenOff = false
+        val now = System.currentTimeMillis()
+        val s = app.settings.current
+        if (trigger == "scheduled_alarm") {
+            screenOffOverrideWakeUntilMs = 0L
+        } else if (ScreenOffScheduleCalculator.isWithinScheduleWindow(s, now)) {
+            screenOffOverrideWakeUntilMs = now + ScreenOffScheduleCalculator.TEMP_WAKE_OVERRIDE_MS
+        }
+        if (wasOff || screenOffOverlay.visibility == View.VISIBLE) {
+            applyScreenOffUi(enterScreenOff = false, reason = trigger)
+            val msg = if (screenOffOverrideWakeUntilMs > now) {
+                "已临时亮屏 · 30 分钟后恢复定时息屏"
+            } else {
+                "已唤醒电子相册"
+            }
+            showBanner(msg)
+        } else {
+            publishPlaybackState()
+        }
+    }
+
+    private fun enterScreenOff(trigger: String, immediate: Boolean) {
+        cancelPreScreenOffCountdown()
+        if (trigger == "manual" || trigger == "countdown") {
+            manualScreenOff = true
+        }
+        if (trigger == "countdown") {
+            app.settings.update { it.copy(countdownOffAtMs = 0L) }
+        }
+        screenOffOverrideWakeUntilMs = 0L
+        if (immediate || isCurrentlyInNightStandby || isDreamMode) {
+            applyScreenOffUi(enterScreenOff = true, reason = trigger)
+        } else {
+            startPreScreenOffCountdown(trigger)
+        }
+    }
+
+    private fun applySleepCountdownMinutes(minutes: Int, trigger: String) {
+        cancelPreScreenOffCountdown()
+        val targetMs = if (minutes > 0) System.currentTimeMillis() + minutes.coerceIn(1, 720) * 60_000L else 0L
+        val updated = app.settings.update { it.copy(countdownOffAtMs = targetMs) }
+        ArmsAnalytics.trackScreenOffScheduleUpdated(
+            enabled = updated.screenOffEnabled,
+            startTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffStartMinute),
+            endTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffEndMinute),
+            daysMask = updated.screenOffDaysMask,
+            countdownMin = minutes.coerceAtLeast(0),
+            trigger = trigger
+        )
+        if (minutes > 0) {
+            showBanner("已设定 ${if (minutes >= 60 && minutes % 60 == 0) "${minutes / 60} 小时" else "${minutes} 分钟"}后自动息屏")
+        } else {
+            showBanner("已取消息屏倒计时")
+        }
+    }
+
+    private fun startPreScreenOffCountdown(reason: String) {
+        if (preScreenOffPendingReason != null || isCurrentlyInScreenOff) return
+        preScreenOffPendingReason = reason
+        preScreenOffCountdownSec = 10
+        showPreScreenOffBanner(preScreenOffCountdownSec, reason)
+        mainHandler.removeCallbacks(preScreenOffTickRunnable)
+        mainHandler.postDelayed(preScreenOffTickRunnable, 1_000L)
+    }
+
+    private fun cancelPreScreenOffCountdown() {
+        preScreenOffPendingReason = null
+        preScreenOffCountdownSec = 0
+        mainHandler.removeCallbacks(preScreenOffTickRunnable)
+    }
+
+    private fun snoozePreScreenOff() {
+        val reason = preScreenOffPendingReason
+        cancelPreScreenOffCountdown()
+        if (reason == "countdown") {
+            app.settings.update { it.copy(countdownOffAtMs = System.currentTimeMillis() + ScreenOffScheduleCalculator.TEMP_WAKE_OVERRIDE_MS) }
+        } else {
+            screenOffOverrideWakeUntilMs = System.currentTimeMillis() + ScreenOffScheduleCalculator.TEMP_WAKE_OVERRIDE_MS
+        }
+        showBanner("已推迟 30 分钟后息屏")
+        publishPlaybackState()
+    }
+
+    private fun showPreScreenOffBanner(secLeft: Int, reason: String) {
+        mainHandler.removeCallbacks(hideBannerRunnable)
+        val label = if (reason == "countdown") "倒计时即将息屏" else "即将进入定时息屏"
+        incomingBanner.text = "$label（${secLeft}秒）· 轻触此处可推迟 30 分钟"
+        incomingBanner.visibility = View.VISIBLE
+        incomingBanner.alpha = 1f
+        incomingBanner.translationY = 0f
+    }
+
     private fun updateClockAndNightState() {
-        val now = Date()
+        val nowMs = System.currentTimeMillis()
+        val now = Date(nowMs)
         val timeStr = timeFmt.format(now)
         val dateStr = dateFmt.format(now)
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -995,11 +1154,111 @@ class PhotoFrameStageController(
         nightClockDate.text = dateStr
 
         val s = app.settings.current
-        val scheduledNight = isWithinNightHours(s) && System.currentTimeMillis() > nightOverrideWakeUntilMs
+        // Priority 1: Scheduled / Countdown / Manual Screen-Off (strictly takes precedence over Night Clock)
+        val screenDecision = ScreenOffScheduleCalculator.evaluate(
+            settings = s,
+            nowMillis = nowMs,
+            manualScreenOff = manualScreenOff,
+            tempWakeUntilMs = screenOffOverrideWakeUntilMs
+        )
+        if (screenDecision.shouldBeScreenOff) {
+            if (!isCurrentlyInScreenOff) {
+                if (screenDecision.reason == "manual" || isCurrentlyInNightStandby || isDreamMode) {
+                    if (screenDecision.countdownExpired) {
+                        app.settings.update { it.copy(countdownOffAtMs = 0L) }
+                        manualScreenOff = true
+                    }
+                    applyScreenOffUi(enterScreenOff = true, reason = screenDecision.reason)
+                } else {
+                    startPreScreenOffCountdown(screenDecision.reason)
+                }
+            }
+            return
+        } else {
+            cancelPreScreenOffCountdown()
+            if (isCurrentlyInScreenOff) {
+                applyScreenOffUi(enterScreenOff = false, reason = "schedule_ended")
+            }
+        }
+
+        // Priority 2: Night Ambience Clock (coexists harmoniously outside screen-off hours)
+        val scheduledNight = isWithinNightHours(s) && nowMs > nightOverrideWakeUntilMs
         val shouldStandby = manualNightStandby || (scheduledNight && app.mediaRepository.items.value.isNotEmpty())
         if (shouldStandby != isCurrentlyInNightStandby) {
             applyNightStandbyUi(shouldStandby)
         }
+    }
+
+    private fun applyScreenOffUi(enterScreenOff: Boolean, reason: String) {
+        isCurrentlyInScreenOff = enterScreenOff
+        currentScreenOffReason = if (enterScreenOff) reason else ""
+
+        if (enterScreenOff) {
+            // Stop playback and clear keep-screen-on flags so OS can sleep the display
+            slideTimerJob?.cancel()
+            kenBurnsAnim?.pause()
+            exoPlayer?.pause()
+            setHudVisible(false)
+            closeSettingsDrawer()
+            closeQrModal()
+            incomingBanner.visibility = View.GONE
+            if (isCurrentlyInNightStandby) {
+                isCurrentlyInNightStandby = false
+                nightStandbyOverlay.visibility = View.GONE
+            }
+
+            rootContainer.keepScreenOn = false
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val lp = window.attributes
+            lp.screenBrightness = 0.0f
+            window.attributes = lp
+
+            screenOffOverlay.visibility = View.VISIBLE
+            screenOffOverlay.alpha = 0f
+            screenOffOverlay.animate().alpha(1f).setDuration(380).start()
+
+            // Tier 1: Hardware instant backlight off via optional Device Admin
+            val lockedByAdmin = ScreenPowerController.tryLockScreenNow(context)
+            val tier = when {
+                lockedByAdmin -> "device_admin"
+                isDreamMode -> "dream_finish"
+                else -> "blackout_os_timeout"
+            }
+            ArmsAnalytics.trackScreenOffState(entered = true, trigger = reason, tier = tier)
+            if (!lockedByAdmin) {
+                // Tier 2: DreamService sets isScreenBright = false & invokes finish()
+                onScreenOffChanged?.invoke(true)
+            }
+        } else {
+            onScreenOffChanged?.invoke(false)
+            rootContainer.keepScreenOn = true
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val lp = window.attributes
+            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            window.attributes = lp
+
+            screenOffOverlay.animate().alpha(0f).setDuration(260).withEndAction {
+                screenOffOverlay.visibility = View.GONE
+            }.start()
+
+            ArmsAnalytics.trackScreenOffState(entered = false, trigger = reason, tier = "active")
+
+            // If we woke during Night Clock hours (and not explicitly overridden), seamlessly hand off
+            val s = app.settings.current
+            val nowMs = System.currentTimeMillis()
+            val shouldNight = manualNightStandby ||
+                (isWithinNightHours(s) && nowMs > nightOverrideWakeUntilMs && app.mediaRepository.items.value.isNotEmpty() && reason == "schedule_ended")
+            if (shouldNight) {
+                applyNightStandbyUi(true)
+            } else {
+                if (currentSlide is SlideEntry.Video && isPlaying) {
+                    exoPlayer?.play()
+                } else if (isPlaying) {
+                    scheduleNextSlide(s.slideIntervalSec * 1000L)
+                }
+            }
+        }
+        publishPlaybackState()
     }
 
     private fun applyNightStandbyUi(enterNight: Boolean) {
@@ -1128,6 +1387,9 @@ class PhotoFrameStageController(
                 layoutTag = layoutTag,
                 isDualMode = currentSlide is SlideEntry.DualPortrait || currentSlide is SlideEntry.DualLandscape,
                 isNightStandby = isCurrentlyInNightStandby,
+                isScreenOff = isCurrentlyInScreenOff,
+                screenOffReason = currentScreenOffReason,
+                tempWakeUntilMs = screenOffOverrideWakeUntilMs,
                 screenOrientation = if (isScreenLandscape()) "LANDSCAPE" else "PORTRAIT"
             )
         )
@@ -1277,6 +1539,101 @@ class PhotoFrameStageController(
             }
         } else {
             addDrawerInfoNote("未配置百炼 API Key：用手机扫码打开网页 →「画境」粘贴 API Key，即可解锁 AI 艺术重绘、魔法微动与首尾帧入画。")
+        }
+
+        addDrawerSection("POWER · 定时息屏与节能")
+        val offStartLabel = ScreenOffScheduleCalculator.formatMinuteOfDay(s.screenOffStartMinute)
+        val offEndLabel = ScreenOffScheduleCalculator.formatMinuteOfDay(s.screenOffEndMinute)
+        val offDaysLabel = ScreenOffScheduleCalculator.formatDaysMaskLabel(s.screenOffDaysMask)
+        addDrawerToggleRow(
+            title = "定时自动息屏",
+            subtitle = if (s.screenOffEnabled) {
+                "$offStartLabel – $offEndLabel · $offDaysLabel（与夜间时钟不冲突）"
+            } else {
+                "默认不息屏 · 开启后按设定时段自动息屏与亮屏"
+            },
+            checked = s.screenOffEnabled
+        ) { next ->
+            val updated = app.settings.update { it.copy(screenOffEnabled = next) }
+            ArmsAnalytics.trackScreenOffScheduleUpdated(
+                enabled = updated.screenOffEnabled,
+                startTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffStartMinute),
+                endTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffEndMinute),
+                daysMask = updated.screenOffDaysMask,
+                countdownMin = 0,
+                trigger = "4k_drawer"
+            )
+            showBanner(if (next) "已开启定时息屏：$offStartLabel – $offEndLabel" else "已关闭定时息屏（保持常亮）")
+            populateSettingsDrawer()
+        }
+        val schedulePresets = listOf(
+            Triple(23 * 60, 7 * 60, "23:00–07:00"),
+            Triple(22 * 60 + 30, 7 * 60 + 30, "22:30–07:30"),
+            Triple(0, 8 * 60, "00:00–08:00"),
+            Triple(9 * 60, 18 * 60, "09:00–18:00")
+        )
+        addDrawerChips(
+            "息屏时段（手机端可精细调分）",
+            schedulePresets.map { (st, ed, label) -> label to (s.screenOffStartMinute == st && s.screenOffEndMinute == ed) }
+        ) { idx ->
+            val (st, ed, label) = schedulePresets[idx]
+            val updated = app.settings.update { it.copy(screenOffEnabled = true, screenOffStartMinute = st, screenOffEndMinute = ed) }
+            ArmsAnalytics.trackScreenOffScheduleUpdated(
+                enabled = true,
+                startTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffStartMinute),
+                endTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffEndMinute),
+                daysMask = updated.screenOffDaysMask,
+                countdownMin = 0,
+                trigger = "4k_drawer"
+            )
+            showBanner("定时息屏时段已设为 $label")
+            populateSettingsDrawer()
+        }
+        val dayPresets = listOf(
+            ScreenOffScheduleCalculator.MASK_ALL_DAYS to "每天",
+            ScreenOffScheduleCalculator.MASK_WEEKDAYS to "工作日",
+            ScreenOffScheduleCalculator.MASK_WEEKENDS to "周末"
+        )
+        addDrawerChips(
+            "重复周期",
+            dayPresets.map { (mask, label) -> label to (s.screenOffDaysMask == mask) }
+        ) { idx ->
+            val (mask, label) = dayPresets[idx]
+            app.settings.update { it.copy(screenOffDaysMask = mask) }
+            showBanner("定时息屏重复周期：$label")
+            populateSettingsDrawer()
+        }
+        val remainingMin = if (s.countdownOffAtMs > System.currentTimeMillis()) {
+            (((s.countdownOffAtMs - System.currentTimeMillis()) + 59_999L) / 60_000L).toInt()
+        } else 0
+        val countdownOptions = listOf(0 to "不倒计时", 15 to "15分钟", 30 to "30分钟", 60 to "1小时", 120 to "2小时")
+        addDrawerChips(
+            if (remainingMin > 0) "倒计时息屏（剩余约 ${remainingMin} 分钟）" else "倒计时息屏",
+            countdownOptions.map { (mins, label) ->
+                val selected = (mins == 0 && remainingMin == 0) || (mins > 0 && remainingMin in (mins - 2)..mins)
+                label to selected
+            }
+        ) { idx ->
+            applySleepCountdownMinutes(countdownOptions[idx].first, trigger = "4k_drawer")
+            populateSettingsDrawer()
+        }
+        val adminActive = ScreenPowerController.isDeviceAdminActive(context)
+        addDrawerChips(
+            "快捷电源操作",
+            listOf(
+                "立即息屏" to false,
+                (if (adminActive) "硬件真息屏 · 已授权" else "授权硬件 0 秒真息屏") to adminActive
+            )
+        ) { idx ->
+            if (idx == 0) {
+                closeSettingsDrawer()
+                enterScreenOff(trigger = "manual", immediate = true)
+            } else if (!adminActive) {
+                closeSettingsDrawer()
+                onRequestEnableDeviceAdmin?.invoke()
+            } else {
+                showBanner("硬件瞬时息屏已授权，息屏将立即关闭背光")
+            }
         }
 
         addDrawerSection("AMBIENCE · 氛围与贴心选项")

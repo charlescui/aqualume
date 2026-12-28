@@ -9,7 +9,7 @@
 *以潘通年度流行色「水漾蓝」PANTONE 14-4812 TCX（`#85CED1`）与建筑画廊美学为灵感，为可旋转闺蜜机打造的客厅艺术相框*
 
 [![Latest Release](https://img.shields.io/github/v/release/charlescui/aqualume?color=85CED1&label=Release&style=flat-square)](https://github.com/charlescui/aqualume/releases/latest)
-[![Download APK](https://img.shields.io/badge/APK-Download%20v1.4.0-85CED1?style=flat-square&logo=android&logoColor=08171A)](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.4.0.apk)
+[![Download APK](https://img.shields.io/badge/APK-Download%20v1.5.0-85CED1?style=flat-square&logo=android&logoColor=08171A)](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.5.0.apk)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(4K%20Ready)-13171A?style=flat-square)](https://github.com/charlescui/aqualume)
 [![Hisense X8 Pro](https://img.shields.io/badge/Tested%20On-海信大白%20X8%20Pro-257379?style=flat-square)](#海信大白-x8-pro-闺蜜机系统相册--默认待机屏保模式)
 
@@ -27,7 +27,7 @@
 
 无需自行编译，直接点击下方链接下载最新版可安装 APK：
 
-- **直接下载安装包（推荐）**：[AquaLume-v1.4.0.apk](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.4.0.apk)
+- **直接下载安装包（推荐）**：[AquaLume-v1.5.0.apk](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.5.0.apk)
 - **全部 Release 版本**：[GitHub Releases 页面](https://github.com/charlescui/aqualume/releases)
 
 ---
@@ -45,7 +45,16 @@
 - **拍立得时光卡**：轻斜拍立得质感相纸浮于氛围底衬之上，呈现家人写下的温馨回忆配文。
 - **模糊氛围原图 / 全屏沉浸裁切**：100% 不裁切细节或 4K 无边满屏铺满自由切换。
 - **照片 + 短视频一体轮播**：原生支持 JPG / PNG / WebP / HEIC（自动 EXIF 方向校正与真实拍摄时间提取）/ GIF，以及 iPhone 拍摄的 MOV / MP4 短视频（Media3 ExoPlayer 硬件解码，默认静音可一键开声）。
-- **直觉手势 & 定制毛玻璃设置抽屉**：左右滑动切图、双击点赞水漾蓝爱心收藏、单击呼出 visionOS 风格悬浮控制坞与右侧滑出式设置抽屉；夜间 `23:00–07:00` 自动降亮切换纤细 `200 ExtraLight` 等宽数字时钟待机。
+- **直觉手势 & 定制毛玻璃设置抽屉**：左右滑动切图、双击点赞水漾蓝爱心收藏、单击呼出 visionOS 风格悬浮控制坞与右侧滑出式设置抽屉；内置**夜间护眼时钟**（`23:00–07:00` 纤细 `200 ExtraLight` 等宽数字柔光时钟）与独立的**定时息屏与节能**（默认关闭常亮，按需自由设定）。
+
+---
+
+## 定时息屏与节能（默认常亮 · 与夜间护眼时钟互补不冲突）
+
+- **默认永不息屏**：新安装默认关闭定时息屏，保持 24 小时客厅画廊常亮；可随时在 **手机扫码网页 → 大屏 → 定时息屏与节能** 或 **4K 大屏侧滑设置抽屉** 按需开启。
+- **精细作息时段 & 重复周期**：精确到分钟（`HH:mm → HH:mm`，支持跨午夜如 `23:00–07:00` 及白天离家省电如 `09:00–18:00`），支持 `每天` / `工作日` / `周末` 与周一～周日单日多选；并与「夜间护眼时钟」互不冲突（例如 `22:00` 先切换柔光时钟、`23:30` 自动彻底息屏、`07:00` 准时亮屏，重叠时段优先息屏）。
+- **睡前倒计时 & 一键遥控**：支持 `15 分钟` / `30 分钟` / `1 小时` / `2 小时` 倒计时息屏，以及「立即息屏 / 唤醒亮屏」遥控；定时息屏前 10 秒轻提示可一键推迟 30 分钟，息屏时段内轻触唤醒自带 30 分钟临时亮屏缓冲。
+- **三层渐进式真息屏 + 闹钟自动亮屏**：优先调用可选一键授权的 Android 标准设备管理器实现插电 **0 秒瞬时关闭硬件背光**，零权限时自动通过原生 `DreamService.finish()` / 系统休眠 + `#000000` 零亮度纯黑兜底并暂停解码；借助系统 `AlarmManager` 到点物理唤醒亮屏，**息屏期间局域网收图服务照常在线、半夜传图不打扰睡眠**。
 
 ---
 
@@ -106,7 +115,7 @@ APK 已集成官方 **阿里云 ARMS 用户体验监控 Android SDK（`alibabacl
 - **全链路行为打点（全部附带 `device_id`）**：
   - `lifecycle`：`app_launch`、`screen_enter` / `screen_exit`（区分主应用 `main_app` 与待机屏保 `screensaver` 及停留时长）、`service_started`
   - `transfer`：`web_portal_visit`、`media_upload`（区分 `web`/`shortcut`/`airprint`）、`media_download`（区分单张/多选ZIP/全册ZIP）、`media_delete`、`shortcut_download`
-  - `gallery`：`setting_change`、`media_favorite`、`gesture_swipe`、`screen_rotated`、`night_standby`、`screensaver_config`
+  - `gallery`：`setting_change`、`media_favorite`、`gesture_swipe`、`screen_rotated`、`night_standby`、`screensaver_config`、`screen_off_schedule`、`screen_off_entered`、`screen_off_woken`
   - `aigc`：`bailian_config_saved`、`aigc_generate_start` / `aigc_generate_success` / `aigc_generate_fail` 及耗时指标 `aigc_latency_ms`
 
 ---
@@ -130,7 +139,7 @@ AquaLume 可直接接管海信大白 X8 Pro 的**系统默认待机屏保（替�
 ```bash
 # 1. 连接闺蜜机无线 ADB 并安装最新版 APK
 adb connect 192.168.124.42:5555
-adb -s 192.168.124.42:5555 install -r AquaLume-v1.4.0.apk
+adb -s 192.168.124.42:5555 install -r AquaLume-v1.5.0.apk
 
 # 2. 一键启用为系统默认待机屏保（参数 3 表示无操作 3 分钟自动进入，可自定义）
 bash scripts/enable_screensaver_adb.sh 192.168.124.42:5555 3

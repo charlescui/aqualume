@@ -140,6 +140,11 @@ data class FrameSettingsData(
     val nightModeEnabled: Boolean = true,
     val nightStartHour: Int = 23,
     val nightEndHour: Int = 7,
+    val screenOffEnabled: Boolean = false,
+    val screenOffStartMinute: Int = 23 * 60,
+    val screenOffEndMinute: Int = 7 * 60,
+    val screenOffDaysMask: Int = 0b1111111,
+    val countdownOffAtMs: Long = 0L,
     val autoStartOnBoot: Boolean = true
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -156,6 +161,13 @@ data class FrameSettingsData(
         put("nightModeEnabled", nightModeEnabled)
         put("nightStartHour", nightStartHour)
         put("nightEndHour", nightEndHour)
+        put("screenOffEnabled", screenOffEnabled)
+        put("screenOffStartMinute", screenOffStartMinute)
+        put("screenOffEndMinute", screenOffEndMinute)
+        put("screenOffStartTime", com.guimi.photoframe.power.ScreenOffScheduleCalculator.formatMinuteOfDay(screenOffStartMinute))
+        put("screenOffEndTime", com.guimi.photoframe.power.ScreenOffScheduleCalculator.formatMinuteOfDay(screenOffEndMinute))
+        put("screenOffDaysMask", screenOffDaysMask)
+        put("countdownOffAtMs", countdownOffAtMs)
         put("autoStartOnBoot", autoStartOnBoot)
     }
 }
@@ -171,6 +183,9 @@ data class PlaybackState(
     val layoutTag: String = "SINGLE",
     val isDualMode: Boolean = false,
     val isNightStandby: Boolean = false,
+    val isScreenOff: Boolean = false,
+    val screenOffReason: String = "",
+    val tempWakeUntilMs: Long = 0L,
     val screenOrientation: String = "PORTRAIT"
 )
 
@@ -181,4 +196,7 @@ sealed class RemoteCommand {
     data object ToggleNightStandby : RemoteCommand()
     data class ShowItem(val id: String) : RemoteCommand()
     data object ShowQrDialog : RemoteCommand()
+    data class ScreenOffNow(val trigger: String = "manual") : RemoteCommand()
+    data class WakeScreenNow(val trigger: String = "manual") : RemoteCommand()
+    data class SetSleepCountdown(val minutes: Int) : RemoteCommand()
 }

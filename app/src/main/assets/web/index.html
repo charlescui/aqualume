@@ -686,6 +686,46 @@
       border: 1px solid var(--hairline); border-radius: 10px;
       padding: 6px 10px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; outline: none;
     }
+    .time-range-grid {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+      margin-top: 2px;
+    }
+    .time-box {
+      background: var(--surface-subtle); border: 1px solid var(--hairline);
+      border-radius: 13px; padding: 8px 12px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .time-box label { font-size: 11px; color: var(--text-3); font-weight: 500; }
+    .time-input {
+      background: transparent; border: none; color: var(--text-1);
+      font-family: var(--font-sans); font-size: 16px; font-weight: 600;
+      font-variant-numeric: tabular-nums; outline: none; width: 100%; padding: 0;
+    }
+    html[data-theme="dark"] .time-input { color-scheme: dark; }
+    html[data-theme="light"] .time-input { color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .time-input { color-scheme: dark; }
+    }
+    .day-pills {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 9px;
+    }
+    .day-btn {
+      height: 34px; border-radius: 10px; border: 1px solid var(--hairline);
+      background: var(--surface-subtle); color: var(--text-2);
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+      cursor: pointer; transition: all .15s ease;
+    }
+    .day-btn.active {
+      background: var(--aqua-wash); color: var(--aqua-text);
+      border-color: var(--aqua); font-weight: 600;
+    }
+    .power-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
+    }
+    .power-note {
+      margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+      background: var(--surface-subtle); border: 1px solid var(--hairline);
+      font-size: 11.8px; color: var(--text-2); line-height: 1.5;
+    }
 
     .switch { position: relative; display: inline-block; width: 46px; height: 27px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -1373,6 +1413,86 @@
       <div class="card">
         <div class="card-head">
           <h3>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            定时息屏与节能
+          </h3>
+          <span class="badge" id="screenOffBadge">默认常亮</span>
+        </div>
+        <p style="margin-bottom:6px">默认<strong>永不息屏</strong>，保持 24 小时画廊常亮；按需开启后，到点自动关屏休眠、早晨自动亮屏，息屏期间手机传图照常接收。</p>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">定时自动息屏</div>
+            <div class="setting-desc" id="screenOffSubDesc">开启后按下方时段自动息屏与自动唤醒</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setScreenOffEnabled" onchange="saveScreenOffToggle(this.checked)"><span class="slider"></span></label>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-block-head">
+            <span class="setting-label">息屏与自动亮屏时段</span>
+            <span style="font-size:11.5px;color:var(--text-3)" id="screenOffDaysSummary">每天</span>
+          </div>
+          <div class="time-range-grid">
+            <div class="time-box">
+              <label for="setScreenOffStart">息屏时间</label>
+              <input id="setScreenOffStart" class="time-input" type="time" value="23:00" onchange="saveScreenOffTimes()">
+            </div>
+            <span style="color:var(--text-3);font-size:13px">至</span>
+            <div class="time-box">
+              <label for="setScreenOffEnd">自动亮屏</label>
+              <input id="setScreenOffEnd" class="time-input" type="time" value="07:00" onchange="saveScreenOffTimes()">
+            </div>
+          </div>
+          <div class="pill-group" id="groupScreenOffPresets" style="margin-top:10px">
+            <button class="pill-opt" data-val="127" onclick="saveScreenOffMask(127)">每天</button>
+            <button class="pill-opt" data-val="31" onclick="saveScreenOffMask(31)">工作日</button>
+            <button class="pill-opt" data-val="96" onclick="saveScreenOffMask(96)">周末</button>
+          </div>
+          <div class="day-pills" id="screenOffDayPills">
+            <button class="day-btn active" data-bit="0" onclick="toggleScreenOffDay(0)">一</button>
+            <button class="day-btn active" data-bit="1" onclick="toggleScreenOffDay(1)">二</button>
+            <button class="day-btn active" data-bit="2" onclick="toggleScreenOffDay(2)">三</button>
+            <button class="day-btn active" data-bit="3" onclick="toggleScreenOffDay(3)">四</button>
+            <button class="day-btn active" data-bit="4" onclick="toggleScreenOffDay(4)">五</button>
+            <button class="day-btn active" data-bit="5" onclick="toggleScreenOffDay(5)">六</button>
+            <button class="day-btn active" data-bit="6" onclick="toggleScreenOffDay(6)">日</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <div class="setting-block-head">
+            <span class="setting-label">睡前倒计时息屏</span>
+            <span style="font-size:11.5px;color:var(--aqua-text);font-weight:600" id="countdownHintText">未开启</span>
+          </div>
+          <div class="pill-group" id="groupSleepCountdown">
+            <button class="pill-opt active" data-val="0" onclick="setSleepCountdown(0)">关闭</button>
+            <button class="pill-opt" data-val="15" onclick="setSleepCountdown(15)">15分</button>
+            <button class="pill-opt" data-val="30" onclick="setSleepCountdown(30)">30分</button>
+            <button class="pill-opt" data-val="60" onclick="setSleepCountdown(60)">1小时</button>
+            <button class="pill-opt" data-val="120" onclick="setSleepCountdown(120)">2小时</button>
+          </div>
+        </div>
+
+        <div class="power-actions">
+          <button class="remote-btn" onclick="triggerScreenPower('screenOffNow')">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+            <span>立即息屏</span>
+          </button>
+          <button class="remote-btn primary" onclick="triggerScreenPower('wakeScreenNow')">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span>唤醒亮屏</span>
+          </button>
+        </div>
+
+        <div class="power-note" id="screenOffPowerNote">
+          与下方「夜间护眼时钟」互不冲突：重叠时段自动优先息屏；若需插电 0 秒瞬时关闭硬件背光，可在大屏侧边设置中一键授权设备管理器。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>
             <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
             夜间护眼与氛围细节
           </h3>
@@ -1540,6 +1660,7 @@
     let activeItem = null;
     let confirmHandler = null;
     let touchStartX = 0;
+    let currentScreenOffDaysMask = 127;
 
     // AI Studio State
     let aiConfig = { configured: false, apiKeyMasked: '', baseUrl: 'https://dashscope.aliyuncs.com' };
@@ -1692,17 +1813,25 @@
     function renderNowStage(pb) {
       const stage = document.getElementById('nowStage');
       const ids = pb.currentIds || [];
-      const orientText = pb.isNightStandby
-        ? '夜间护眼时钟'
-        : (pb.screenOrientation === 'LANDSCAPE' ? '横屏展映' : '竖屏展映');
-      document.getElementById('nowLayoutBadge').textContent = layoutLabel(pb.layoutTag);
+      const orientText = pb.isScreenOff
+        ? '已息屏休眠'
+        : (pb.isNightStandby
+          ? '夜间护眼时钟'
+          : (pb.screenOrientation === 'LANDSCAPE' ? '横屏展映' : '竖屏展映'));
+      document.getElementById('nowLayoutBadge').textContent = pb.isScreenOff ? '屏幕已休眠' : layoutLabel(pb.layoutTag);
       document.getElementById('nowOrientBadge').textContent = orientText;
-      document.getElementById('nowStatusBadge').textContent = pb.isNightStandby
-        ? '夜间时钟中'
-        : (pb.isPlaying ? '自动轮播中' : '已暂停');
+      document.getElementById('nowStatusBadge').textContent = pb.isScreenOff
+        ? '已息屏'
+        : (pb.isNightStandby ? '夜间时钟中' : (pb.isPlaying ? '自动轮播中' : '已暂停'));
 
       stage.querySelectorAll('img.now-img').forEach(el => el.remove());
       const emptyEl = document.getElementById('nowStageEmpty');
+      if (pb.isScreenOff) {
+        stage.className = 'now-stage single';
+        emptyEl.style.display = 'block';
+        emptyEl.textContent = '大屏已息屏休眠 · 手机传图照常接收，可随时点下方唤醒亮屏';
+        return;
+      }
       if (!ids.length) {
         stage.className = 'now-stage single';
         emptyEl.style.display = 'block';
@@ -1732,9 +1861,9 @@
 
         const pb = data.playback || {};
         currentPlayingIds = pb.currentIds || [];
-        document.getElementById('orientPill').textContent = pb.isNightStandby
-          ? '夜间时钟'
-          : (pb.screenOrientation === 'LANDSCAPE' ? '横屏展映' : '竖屏展映');
+        document.getElementById('orientPill').textContent = pb.isScreenOff
+          ? '已息屏'
+          : (pb.isNightStandby ? '夜间时钟' : (pb.screenOrientation === 'LANDSCAPE' ? '横屏展映' : '竖屏展映'));
 
         document.getElementById('txtPlayPause').textContent = pb.isPlaying ? '暂停轮播' : '继续轮播';
         document.getElementById('icoPlayPause').innerHTML = pb.isPlaying
@@ -1773,6 +1902,8 @@
         document.getElementById('setSaverEnabled').checked = !!sv.enabled;
         highlightGroup('groupSaverTimeout', tMin);
         document.getElementById('saverBadge').textContent = sv.enabled ? `已开启 · ${tMin} 分钟` : '未开启';
+
+        syncScreenOffUi(data.screenOff || {}, s);
 
         renderGrid();
       } catch (e) {
@@ -2555,6 +2686,127 @@
       } catch (e) {
         showToast('同步失败，请检查 Wi-Fi');
       }
+    }
+
+    function syncScreenOffUi(so, s) {
+      const enabled = typeof so.enabled === 'boolean' ? so.enabled : !!s.screenOffEnabled;
+      const startTime = so.startTime || s.screenOffStartTime || '23:00';
+      const endTime = so.endTime || s.screenOffEndTime || '07:00';
+      const mask = Number.isInteger(so.daysMask) ? so.daysMask : (Number.isInteger(s.screenOffDaysMask) ? s.screenOffDaysMask : 127);
+      currentScreenOffDaysMask = mask;
+
+      document.getElementById('setScreenOffEnabled').checked = enabled;
+      const startEl = document.getElementById('setScreenOffStart');
+      const endEl = document.getElementById('setScreenOffEnd');
+      if (document.activeElement !== startEl) startEl.value = startTime;
+      if (document.activeElement !== endEl) endEl.value = endTime;
+
+      renderScreenOffDays(mask);
+      document.getElementById('screenOffDaysSummary').textContent = so.daysLabel || formatDaysMaskCn(mask);
+
+      const remSec = Number(so.countdownRemainingSec || 0);
+      const remMin = remSec > 0 ? Math.max(1, Math.ceil(remSec / 60)) : 0;
+      document.getElementById('countdownHintText').textContent = remMin > 0 ? `剩余约 ${remMin} 分钟` : '未开启';
+      const cdVal = remMin <= 0 ? 0 : (remMin <= 15 ? 15 : remMin <= 30 ? 30 : remMin <= 60 ? 60 : 120);
+      highlightGroup('groupSleepCountdown', cdVal);
+
+      const badge = document.getElementById('screenOffBadge');
+      const subDesc = document.getElementById('screenOffSubDesc');
+      if (so.isScreenOff) {
+        badge.textContent = '已息屏休眠';
+        subDesc.textContent = enabled ? `定时休眠中 · 将于 ${endTime} 自动亮屏` : '当前已手动息屏 · 随时可点下方唤醒亮屏';
+      } else if (remMin > 0) {
+        badge.textContent = `${remMin} 分钟后息屏`;
+        subDesc.textContent = `倒计时生效中 · 约 ${remMin} 分钟后自动关屏`;
+      } else if (enabled) {
+        badge.textContent = `${startTime} 息屏`;
+        subDesc.textContent = `已开启 · ${startTime} – ${endTime} 自动息屏与亮屏`;
+      } else {
+        badge.textContent = '默认常亮';
+        subDesc.textContent = '当前永不息屏 · 开启后可按设定时段自动息屏';
+      }
+
+      const note = document.getElementById('screenOffPowerNote');
+      if (note) {
+        note.textContent = so.deviceAdminActive
+          ? '硬件瞬时息屏已授权：到点将 0 秒关闭屏幕背光；与「夜间护眼时钟」互不冲突（重叠时段优先息屏），息屏期间传图照常接收。'
+          : '与下方「夜间护眼时钟」互不冲突：重叠时段自动优先息屏；若需插电 0 秒瞬时关闭硬件背光，可在大屏侧边设置中一键授权设备管理器。';
+      }
+    }
+
+    function formatDaysMaskCn(mask) {
+      const m = mask & 127;
+      if (m === 127) return '每天';
+      if (m === 31) return '工作日';
+      if (m === 96) return '周末';
+      if (m === 0) return '未选星期';
+      const labels = ['一', '二', '三', '四', '五', '六', '日'];
+      return '周' + labels.filter((_, i) => (m & (1 << i)) !== 0).join('、');
+    }
+
+    function renderScreenOffDays(mask) {
+      highlightGroup('groupScreenOffPresets', (mask === 127 || mask === 31 || mask === 96) ? mask : -1);
+      document.querySelectorAll('#screenOffDayPills .day-btn').forEach(btn => {
+        const bit = Number(btn.dataset.bit);
+        btn.classList.toggle('active', (mask & (1 << bit)) !== 0);
+      });
+    }
+
+    async function saveScreenOffToggle(enabled) {
+      await saveSetting('screenOffEnabled', enabled);
+      showToast(enabled ? '已开启定时息屏' : '已关闭定时息屏（保持常亮）');
+    }
+
+    async function saveScreenOffTimes() {
+      const startTime = document.getElementById('setScreenOffStart').value || '23:00';
+      const endTime = document.getElementById('setScreenOffEnd').value || '07:00';
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ screenOffStartTime: startTime, screenOffEndTime: endTime })
+        });
+        showToast(`息屏时段已设为 ${startTime} – ${endTime}`);
+        setTimeout(fetchStatus, 260);
+      } catch (e) {
+        showToast('同步失败，请检查 Wi-Fi');
+      }
+    }
+
+    async function saveScreenOffMask(mask) {
+      currentScreenOffDaysMask = mask & 127;
+      renderScreenOffDays(currentScreenOffDaysMask);
+      document.getElementById('screenOffDaysSummary').textContent = formatDaysMaskCn(currentScreenOffDaysMask);
+      await saveSetting('screenOffDaysMask', currentScreenOffDaysMask);
+    }
+
+    function toggleScreenOffDay(bit) {
+      const next = currentScreenOffDaysMask ^ (1 << bit);
+      if (next === 0) {
+        showToast('至少保留一天，或关闭定时息屏开关');
+        return;
+      }
+      saveScreenOffMask(next);
+    }
+
+    async function setSleepCountdown(minutes) {
+      highlightGroup('groupSleepCountdown', minutes);
+      try {
+        await fetch('/api/control', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'setSleepCountdown', minutes })
+        });
+        showToast(minutes > 0 ? `已设定 ${minutes >= 60 ? (minutes / 60) + ' 小时' : minutes + ' 分钟'}后息屏` : '已取消息屏倒计时');
+        setTimeout(fetchStatus, 260);
+      } catch (e) {
+        showToast('同步失败，请检查 Wi-Fi');
+      }
+    }
+
+    async function triggerScreenPower(action) {
+      await sendControl(action);
+      showToast(action === 'screenOffNow' ? '已发送息屏指令到大屏' : '已唤醒客厅大屏');
     }
 
     async function saveScreensaver(payload) {

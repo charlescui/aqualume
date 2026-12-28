@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.2.0/docs/images/app-icon.png" width="96" height="96" alt="AquaLume Icon" style="border-radius: 22px;" />
+<img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.3.0/docs/images/app-icon.png" width="96" height="96" alt="AquaLume Icon" style="border-radius: 22px;" />
 
 # AquaLume · 水漾时光
 
-**家庭 4K 横竖屏智能电子相册 & 原生系统待机屏保**
+**家庭 4K 横竖屏智能电子相册 · 阿里云百炼 AIGC 画境屏保 & 原生系统待机屏保**
 
 *以潘通年度流行色「水漾蓝」PANTONE 14-4812 TCX（`#85CED1`）与建筑画廊美学为灵感，为可旋转闺蜜机打造的客厅艺术相框*
 
 [![Latest Release](https://img.shields.io/github/v/release/charlescui/aqualume?color=85CED1&label=Release&style=flat-square)](https://github.com/charlescui/aqualume/releases/latest)
-[![Download APK](https://img.shields.io/badge/APK-Download%20v1.2.0-85CED1?style=flat-square&logo=android&logoColor=08171A)](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.2.0.apk)
+[![Download APK](https://img.shields.io/badge/APK-Download%20v1.3.0-85CED1?style=flat-square&logo=android&logoColor=08171A)](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.3.0.apk)
 [![Android](https://img.shields.io/badge/Android-10%2B%20(4K%20Ready)-13171A?style=flat-square)](https://github.com/charlescui/aqualume)
 [![Hisense X8 Pro](https://img.shields.io/badge/Tested%20On-海信大白%20X8%20Pro-257379?style=flat-square)](#海信大白-x8-pro-闺蜜机系统相册--默认待机屏保模式)
 
@@ -18,7 +18,7 @@
 <br />
 
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.2.0/docs/images/hero-living-room.jpg" width="100%" alt="AquaLume Living Room Smart Display Showcase" />
+  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.3.0/docs/images/hero-living-room.jpg" width="100%" alt="AquaLume Living Room Smart Display Showcase" />
 </p>
 
 ---
@@ -27,7 +27,7 @@
 
 无需自行编译，直接点击下方链接下载最新版可安装 APK：
 
-- **直接下载安装包（推荐）**：[AquaLume-v1.2.0.apk](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.2.0.apk)
+- **直接下载安装包（推荐）**：[AquaLume-v1.3.0.apk](https://github.com/charlescui/aqualume/releases/latest/download/AquaLume-v1.3.0.apk)
 - **全部 Release 版本**：[GitHub Releases 页面](https://github.com/charlescui/aqualume/releases)
 
 ---
@@ -37,7 +37,7 @@
 专为 32 寸 4K 可旋转闺蜜机（`2160×3840`）设计，物理旋转屏幕零闪烁重排，提供 **5 种轮播美学风格** 与 **5 种电影级转场动效**：
 
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.2.0/docs/images/dual-orientation.jpg" width="100%" alt="AquaLume Landscape Dual-Portrait and Portrait Gallery Showcase" />
+  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.3.0/docs/images/dual-orientation.jpg" width="100%" alt="AquaLume Landscape Dual-Portrait and Portrait Gallery Showcase" />
 </p>
 
 - **智能双图拼贴（默认）**：横屏遇竖拍照片自动**左右双竖图并排**，竖屏遇横拍照片自动**上下双横图叠排**；单张不匹配时采用 GPU 高斯模糊氛围底衬居中完整展示。
@@ -45,14 +45,34 @@
 - **拍立得时光卡**：轻斜拍立得质感相纸浮于氛围底衬之上，呈现家人写下的温馨回忆配文。
 - **模糊氛围原图 / 全屏沉浸裁切**：100% 不裁切细节或 4K 无边满屏铺满自由切换。
 - **照片 + 短视频一体轮播**：原生支持 JPG / PNG / WebP / HEIC（自动 EXIF 方向校正与真实拍摄时间提取）/ GIF，以及 iPhone 拍摄的 MOV / MP4 短视频（Media3 ExoPlayer 硬件解码，默认静音可一键开声）。
-- **直觉手势 & 定制毛玻璃设置抽屉**：左右滑动切图、双击点赞水漾蓝爱心收藏、单击呼出 visionOS 风格悬浮控制坞与右侧滑出式设置抽屉（无原生粗糙系统弹窗）；夜间 `23:00–07:00` 自动降亮切换纤细 `200 ExtraLight` 等宽数字时钟待机。
+- **直觉手势 & 定制毛玻璃设置抽屉**：左右滑动切图、双击点赞水漾蓝爱心收藏、单击呼出 visionOS 风格悬浮控制坞与右侧滑出式设置抽屉；夜间 `23:00–07:00` 自动降亮切换纤细 `200 ExtraLight` 等宽数字时钟待机。
+
+---
+
+## 阿里云百炼 AIGC · 水漾 AI 画境屏保
+
+集成 **阿里云百炼（Model Studio / DashScope）** 多模态大模型能力，**零云存储配置**（家庭照片在局域网本地自动缩放编码 Base64 直传），用户只需在手机扫码网页的「**画境**」页粘贴 **1 个百炼 API Key（`sk-...`）** 点击验证即可解锁全部玩法：
+
+<p align="center">
+  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.3.0/docs/images/ai-atelier-ui.jpg" width="100%" alt="AquaLume Bailian AI Atelier, First-Last Frame Time Morph, and Daily Screensaver Showcase" />
+</p>
+
+1. **8 种大师级画廊艺术变画（`qwen-image-2.1-turbo`，约 ¥0.10 / 张）**：
+   - 忠实保留家人真实五官、神情与构图，专为 32 寸 4K 客厅墙面调优提示词：**水漾光影画廊**（招牌限定）、**莫奈印象派油画**、**宫崎骏夏日手绘**、**法式淡彩水彩**、**新中式青绿水墨**、**手作黏土童话**（全家趣玩）、**港风复古胶片**、**极简艺术画报**；支持附加一句自由创意微调。
+2. **魔法微动动态壁画（`wan2.6-i2v-flash`，5 秒 720P 无声约 ¥0.75）**：
+   - 提供「**微风轻拂**」「**光影流转**」「**电影缓推**」三种克制动态氛围，让静态照片的发丝、云水与光线轻柔呼吸，生成后自动融入 4K 待机屏保播放，宛如客厅墙上的魔法动态画框。
+3. **通义万相 2.7 首尾帧「时光变画」（`wan2.7-i2v` `first_frame` + `last_frame`）**：
+   - **现实入画（一键二连）**：选 1 张照片 + 1 种艺术风格，先绘制尾帧艺术画，再自动以「**原图 = 首帧、艺术画 = 尾帧**」合成 5 秒现实化画电影短片（同时保留高清画作与入画视频）。
+   - **双照时光穿梭**：任选相册里的 2 张照片作为首帧与尾帧，丝滑衔接两段家庭回忆。
+4. **AI 诗意策展配文（`qwen3.5-flash`）**：在大图浏览页轻点「**AI 写配文**」，1–2 秒自动看图生成克制温暖的中文画廊短句，直接呈现在「画廊卡纸」与「拍立得」模式下方。
+5. **屏保每日自动焕新（可选，默认关闭严控费用）**：开启后，闺蜜机每次进入待机屏保时每日最多自动挑 1 张精选照片创作 1 幅新画境（约 ¥0.10/天），每天客厅都有新风景；也可直接在 4K 大屏侧滑抽屉中一键触发。
 
 ---
 
 ## 视觉设计系统（85 / 10 / 5 建筑色彩与多字重排版）
 
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.2.0/docs/images/design-system.jpg" width="100%" alt="AquaLume Editorial Color Palette and Typography System" />
+  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.3.0/docs/images/design-system.jpg" width="100%" alt="AquaLume Editorial Color Palette and Typography System" />
 </p>
 
 - **克制的 85 / 10 / 5 配色比例**：85% 采用色彩中性的建筑曜石暗灰（`#0A0C0E` / `#13171A`）与画廊瓷白（`#F5F7F7`），确保人物肤色与风景照片色彩 100% 准确还原；10% 轻透海雾仅用于选中态层次；5% 精准聚焦 **潘通流行色「水漾蓝」PANTONE 14-4812 TCX（`#85CED1`）**。
@@ -62,21 +82,32 @@
 
 ## 手机零客户端 · 扫码传图、下载保存与大屏遥控
 
-无需在手机安装任何第三方 App，同一局域网 Wi-Fi 下扫码即可享受与 4K 大屏视觉完全统一的 ToC 家庭相册伴侣体验 —— **既能把照片传上大屏，也能随时把大屏里的照片无损保存到手机**：
+无需在手机安装任何第三方 App，同一局域网 Wi-Fi 下扫码即可享受与 4K 大屏视觉完全统一的 ToC 家庭相册伴侣体验 —— **既能传图与 AI 变画，也能随时把大屏里的照片与 AI 作品无损保存到手机**：
 
 <p align="center">
-  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.2.0/docs/images/mobile-web-ui.jpg" width="100%" alt="AquaLume Mobile Web UI Gallery, Photo Save, and Dark Remote Showcase" />
+  <img src="https://cdn.jsdelivr.net/gh/charlescui/aqualume@v1.3.0/docs/images/mobile-web-ui.jpg" width="100%" alt="AquaLume Mobile Web UI Gallery, Photo Save, and Dark Remote Showcase" />
 </p>
 
 1. **扫码浏览与双向传存（支持全家下载保存原图）**：
    - **原画质批量传图**：iPhone / Android 相机扫大屏二维码打开 `http://<设备IP>:8080` 或 `http://xiangce.local:8080`，多选原图与短视频一键直传，支持写回忆配文与标星精选收藏。
    - **单张无损保存到手机**：全屏大图查看器支持左右滑动翻页，轻点水漾蓝「**保存原图**」按钮即可下载原文件，iPhone 用户也可直接**长按照片**存入系统「照片」。
-   - **多选 & 全册流式 ZIP 打包下载**：点「**选图保存**」多选想要的合影，或点「**全部保存**」一键打包当前分类，服务端以零重压缩 `STORED` 流式 ZIP 直出，不占手机内存，方便其他家人轻松保存全家福。
-2. **与 4K 大屏一致的遥控与视觉设置**：
-   - **实时「正在展映」预览**：手机端实时显示大屏正在展示的照片（含双图拼贴预览）与横竖屏状态，支持随时切图、暂停、切换夜间时钟。
-   - **可视化 5 种画廊风格卡片 + 触感胶囊选项**：告别生硬下拉框，浅色/暗色双主题一键切换，暗色模式与 4K 大屏 1:1 同源。
+   - **多选 & 全册流式 ZIP 打包下载**：点「**选图保存**」多选想要的合影，或点「**全部保存**」一键打包当前分类，服务端以零重压缩 `STORED` 流式 ZIP 直出，不占手机内存。
+2. **与 4K 大屏一致的遥控与视觉设置**：实时「正在展映」双图/单图缩略预览 + 5 种画廊风格 SVG 卡片 + 触感胶囊选项，浅色/暗色双主题一键切换。
 3. **iPhone 原生「快捷指令」进系统分享菜单**：网页内置已由 macOS `shortcuts sign --mode anyone` 官方签名的 `.shortcut` 文件；导入一次后，在 iPhone「照片」选图 → **分享** → **传到闺蜜机相册**，原图无损直达并立刻上墙。
 4. **AirPrint 隔空打印零配置直传**：内置 mDNS（`_ipp._tcp` + `_universal._sub._ipp._tcp`）与 IPP/2.0 接收服务（端口 `8631`），亲友连上家里 Wi-Fi 后，直接在 iPhone「照片 → 分享 → 打印 → 闺蜜机相册」免配置传图并自动去白边。
+
+---
+
+## 阿里云 ARMS RUM 用户体验监控与分设备行为统计
+
+APK 已集成官方 **阿里云 ARMS 用户体验监控 Android SDK（`alibabacloud-android-rum-sdk:2.4.3`）**，接入杭州区 RUM 监控应用 **`AquaLume水漾时光`**（`Pid: amxq3q0380@534b06b7a008407`）：
+
+- **唯一设备识别与画像**：每台安装设备通过 `DeviceIdentity` 生成持久且脱敏的唯一 `device_id`（`aql_<12位十六进制>`），绑定至 RUM `withDeviceID` 与 `setUserName`，并自动上报设备厂商/型号、Android 版本、屏幕分辨率、APK 版本、是否已设为默认待机屏保、相册照片/视频/AI画境规模、以及是否已配置百炼 AI（**绝不上报用户的 API Key**）。
+- **全链路行为打点（全部附带 `device_id`）**：
+  - `lifecycle`：`app_launch`、`screen_enter` / `screen_exit`（区分主应用 `main_app` 与待机屏保 `screensaver` 及停留时长）、`service_started`
+  - `transfer`：`web_portal_visit`、`media_upload`（区分 `web`/`shortcut`/`airprint`）、`media_download`（区分单张/多选ZIP/全册ZIP）、`media_delete`、`shortcut_download`
+  - `gallery`：`setting_change`、`media_favorite`、`gesture_swipe`、`screen_rotated`、`night_standby`、`screensaver_config`
+  - `aigc`：`bailian_config_saved`、`aigc_generate_start` / `aigc_generate_success` / `aigc_generate_fail` 及耗时指标 `aigc_latency_ms`
 
 ---
 
@@ -99,7 +130,7 @@ AquaLume 可直接接管海信大白 X8 Pro 的**系统默认待机屏保（替�
 ```bash
 # 1. 连接闺蜜机无线 ADB 并安装最新版 APK
 adb connect 192.168.124.42:5555
-adb -s 192.168.124.42:5555 install -r AquaLume-v1.2.0.apk
+adb -s 192.168.124.42:5555 install -r AquaLume-v1.3.0.apk
 
 # 2. 一键启用为系统默认待机屏保（参数 3 表示无操作 3 分钟自动进入，可自定义）
 bash scripts/enable_screensaver_adb.sh 192.168.124.42:5555 3
@@ -139,7 +170,7 @@ adb shell settings put system screen_off_timeout 180000
 - JDK 17+ / Android SDK（API 35）/ Gradle 8.11+
 
 ```bash
-# 编译 Debug APK & 运行单元测试
+# 编译 Debug APK & 运行全部单元测试
 gradle assembleDebug testDebugUnitTest
 # 产物位置：app/build/outputs/apk/debug/app-debug.apk
 
@@ -150,20 +181,22 @@ python3 scripts/generate_shortcuts.py 192.168.124.42
 ### 目录结构
 
 ```text
-├── docs/images/                  # README 展示图（家居场景、横竖双屏、设计规范、手机 Web 界面）
+├── docs/images/                  # README 展示图（家居场景、横竖双屏、AI画境工坊、设计规范、手机 Web 界面）
 ├── scripts/
 │   ├── enable_screensaver_adb.sh # 海信大白 X8 Pro 一键启用系统默认屏保脚本
 │   └── generate_shortcuts.py     # macOS 官方签发 iPhone 快捷指令脚本
 └── app/src/main/
     ├── assets/
     │   ├── shortcuts/            # 官方签名 iOS 快捷指令（IP 直连版 + xiangce.local 版）
-    │   └── web/                  # 离线水漾蓝手机端 Web SPA + 离线字体（Plus Jakarta Sans / Cormorant）
+    │   └── web/                  # 离线水漾蓝手机端 Web SPA + AI 画境工坊 + 离线字体
     ├── java/com/guimi/photoframe/
     │   ├── MainActivity.kt       # 主入口 Activity
+    │   ├── ai/                   # 阿里云百炼 AIGC 引擎（艺术变画、魔法微动、万相 2.7 首尾帧、诗意配文、每日焕新）
+    │   ├── analytics/            # 阿里云 ARMS RUM 接入、持久唯一 device_id 与全链路行为打点
     │   ├── dream/                # Android 原生系统待机屏保 PhotoFrameDreamService
     │   ├── ui/                   # 共享 4K 画廊渲染引擎、侧滑抽屉与横竖双图调度器
-    │   ├── data/                 # 媒体库、EXIF 方向/拍摄时间解析、收藏配文与设置流
-    │   ├── server/               # 内置 HTTP 服务（含单张原图 & 流式 ZIP 打包下载）、RFC 6762 mDNS、AirPrint IPP
+    │   ├── data/                 # 媒体库、EXIF 方向/拍摄时间解析、AI 元数据、收藏配文与设置流
+    │   ├── server/               # 内置 HTTP 服务（传图、下载、流式 ZIP、AI 接口）、mDNS、AirPrint IPP
     │   ├── service/              # 前台常驻服务与开机自启广播（含重启屏保守护）
     │   └── util/                 # 系统屏保读写助手、局域网 IP 发现与二维码生成
     └── res/                      # 85/10/5 配色体系、Plus Jakarta Sans & Cormorant 字体、定制图标与矢量图

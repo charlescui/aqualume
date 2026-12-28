@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.Log
 import com.guimi.photoframe.MainActivity
 import com.guimi.photoframe.PhotoFrameApp
+import com.guimi.photoframe.analytics.ArmsAnalytics
 import com.guimi.photoframe.server.AirPrintServer
 import com.guimi.photoframe.server.MdnsResponder
 import com.guimi.photoframe.server.PhotoHttpServer
@@ -50,7 +51,9 @@ class PhotoFrameService : Service() {
             context = this,
             repository = app.mediaRepository,
             settings = app.settings,
-            controlBus = app.remoteControlBus
+            controlBus = app.remoteControlBus,
+            bailianSettings = app.bailianSettings,
+            aigcService = app.aigcService
         ).also { it.start() }
 
         airPrintServer = AirPrintServer(
@@ -66,6 +69,11 @@ class PhotoFrameService : Service() {
             runCatching { SystemScreensaverHelper.reinforceIfPreferred(this) }
         }, 12_000L)
 
+        val ip = NetworkUtils.getLocalIpv4Address()
+        ArmsAnalytics.trackServiceStarted(
+            hasWifiIp = ip.isNotBlank() && ip != "127.0.0.1",
+            screensaverReinforced = SystemScreensaverHelper.isOurDreamSelected(this)
+        )
         Log.i(TAG, "PhotoFrameService started: web=${NetworkUtils.getWebUrl()} mdns=${NetworkUtils.getMdnsWebUrl()}")
     }
 

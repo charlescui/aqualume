@@ -39,9 +39,12 @@ import androidx.media3.ui.PlayerView
 import coil.load
 import com.guimi.photoframe.PhotoFrameApp
 import com.guimi.photoframe.R
+import com.guimi.photoframe.ai.AigcStyleCatalog
+import com.guimi.photoframe.analytics.ArmsAnalytics
 import com.guimi.photoframe.data.DisplayMode
 import com.guimi.photoframe.data.FrameSettingsData
 import com.guimi.photoframe.data.MediaItem
+import com.guimi.photoframe.data.MediaType
 import com.guimi.photoframe.data.OrientationLock
 import com.guimi.photoframe.data.PlayOrder
 import com.guimi.photoframe.data.PlaybackState
@@ -223,6 +226,7 @@ class PhotoFrameStageController(
     fun onConfigurationChanged() {
         hideSystemBars()
         applyResponsiveWelcomeLayout()
+        ArmsAnalytics.trackOrientationRotated(if (isScreenLandscape()) "LANDSCAPE" else "PORTRAIT", isDreamMode)
         val preserveId = currentSlide?.ids?.firstOrNull()
         rebuildDeckAndShow(preserveId = preserveId, forceRefresh = true)
     }
@@ -342,9 +346,11 @@ class PhotoFrameStageController(
                 if (abs(dx) > abs(dy) && abs(dx) > 90f && abs(velocityX) > 200f) {
                     if (dx < 0) {
                         lastDirectionForward = true
+                        ArmsAnalytics.trackGestureSwipe("next", isDreamMode)
                         showSlide(deck.next())
                     } else {
                         lastDirectionForward = false
+                        ArmsAnalytics.trackGestureSwipe("prev", isDreamMode)
                         showSlide(deck.previous())
                     }
                     return true
@@ -393,6 +399,7 @@ class PhotoFrameStageController(
             val modes = DisplayMode.entries
             val next = modes[(app.settings.current.displayMode.ordinal + 1) % modes.size]
             app.settings.update { it.copy(displayMode = next) }
+            ArmsAnalytics.trackGallerySettingChange("displayMode", next.name, "4k_hud")
             showBanner("展示风格 · ${next.label}")
         }
         rootView.findViewById<View>(R.id.btnHudTransition).setOnClickListener {
@@ -400,6 +407,7 @@ class PhotoFrameStageController(
             val effects = TransitionEffect.entries
             val next = effects[(app.settings.current.transitionEffect.ordinal + 1) % effects.size]
             app.settings.update { it.copy(transitionEffect = next) }
+            ArmsAnalytics.trackGallerySettingChange("transitionEffect", next.name, "4k_hud")
             showBanner("转场动效 · ${next.label}")
         }
         rootView.findViewById<View>(R.id.btnHudOrient).setOnClickListener {
@@ -407,11 +415,13 @@ class PhotoFrameStageController(
             val locks = OrientationLock.entries
             val next = locks[(app.settings.current.orientationLock.ordinal + 1) % locks.size]
             app.settings.update { it.copy(orientationLock = next) }
+            ArmsAnalytics.trackGallerySettingChange("orientationLock", next.name, "4k_hud")
             showBanner("屏幕旋转 · ${next.label}")
         }
         btnHudMute.setOnClickListener {
             resetHudAutoHide()
             val updated = app.settings.update { it.copy(videoMuted = !it.videoMuted) }
+            ArmsAnalytics.trackGallerySettingChange("videoMuted", updated.videoMuted.toString(), "4k_hud")
             showBanner(if (updated.videoMuted) "短视频已静音" else "短视频已开启声音")
         }
         rootView.findViewById<View>(R.id.btnHudNight).setOnClickListener {
@@ -482,13 +492,28 @@ class PhotoFrameStageController(
                     "shortcut" -> "快捷指令"
                     "airprint" -> "隔空打印"
                     "web" -> "网页传图"
+                    "aigc_art" -> "水漾 AI 画境"
+                    "aigc_video" -> "AI 魔法微动"
+                    "aigc_morph" -> "AI 时光变画"
                     else -> "局域网"
                 }
                 if (isCurrentlyInNightStandby) wakeFromNightStandby()
-                showBanner("收到 ${event.items.size} 项新内容 · 来自$sourceCn")
+                val msg = if (first.isAiGenerated) {
+                    "新画境已就绪 · ${first.aiStyleName.ifBlank { sourceCn }}"
+                } else {
+                    "收到 ${event.items.size} 项新内容 · 来自$sourceCn"
+                }
+                showBanner(msg)
                 closeQrModal()
                 lastDirectionForward = true
                 rebuildDeckAndShow(preserveId = first.id, forceRefresh = true)
+            }
+        }
+        scope.launch {
+            app.aigcService.activeJob.collectLatest { job ->
+                if (job != null && job.status == "RUNNING") {
+                    showBanner("AI 创作中 · ${job.title}")
+                }
             }
         }
         scope.launch {
@@ -882,6 +907,12 @@ class PhotoFrameStageController(
     private fun toggleCurrentFavorite(showBigHeart: Boolean) {
         val primary = currentSlide?.primaryItem ?: return
         val updated = app.mediaRepository.toggleFavorite(primary.id) ?: return
+        ArmsAnalytics.trackFavoriteToggle(
+            isFavorite = updated.isFavorite,
+            mediaType = updated.mediaType.name,
+            isAiArt = updated.isAiGenerated,
+            trigger = if (showBigHeart) "4k_double_tap" else "4k_hud"
+        )
         updateHudLabels()
         showBanner(if (updated.isFavorite) "已加入家庭精选收藏" else "已取消精选收藏")
         if (showBigHeart && updated.isFavorite) {
@@ -973,6 +1004,7 @@ class PhotoFrameStageController(
 
     private fun applyNightStandbyUi(enterNight: Boolean) {
         isCurrentlyInNightStandby = enterNight
+        ArmsAnalytics.trackNightStandbyToggle(enterNight, if (manualNightStandby) "manual" else "scheduled")
         val lp = window.attributes
         lp.screenBrightness = if (enterNight) 0.08f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         window.attributes = lp
@@ -1182,6 +1214,7 @@ class PhotoFrameStageController(
             checked = saverOn
         ) { next ->
             val ok = SystemScreensaverHelper.setScreensaverEnabled(context, next)
+            ArmsAnalytics.trackScreensaverConfigChange(next, idleMin, "4k_drawer")
             if (!ok) showBanner("请先运行 ADB 授权脚本开启系统屏保权限")
             populateSettingsDrawer()
         }
@@ -1191,9 +1224,59 @@ class PhotoFrameStageController(
             idleChoices.map { min -> "${min}分钟" to (min == idleMin) }
         ) { idx ->
             val ok = SystemScreensaverHelper.setIdleTimeoutMinutes(context, idleChoices[idx])
-            if (ok) showBanner("待机屏保时间已设为 ${idleChoices[idx]} 分钟")
-            else showBanner("需要 ADB 授权系统设置写入权限")
+            if (ok) {
+                ArmsAnalytics.trackScreensaverConfigChange(saverOn, idleChoices[idx], "4k_drawer")
+                showBanner("待机屏保时间已设为 ${idleChoices[idx]} 分钟")
+            } else {
+                showBanner("需要 ADB 授权系统设置写入权限")
+            }
             populateSettingsDrawer()
+        }
+
+        // AIGC Bailian Atelier section on 4K screen
+        val aiCfg = app.bailianSettings.current
+        addDrawerSection("AI ATELIER · 百炼水漾画境")
+        if (aiCfg.isConfigured) {
+            val activePhoto = currentSlide?.primaryItem?.takeIf { it.mediaType == MediaType.PHOTO }
+            if (activePhoto != null) {
+                val quickStyles = AigcStyleCatalog.artStyles.take(6)
+                addDrawerChips(
+                    "为当前照片一键变画",
+                    quickStyles.map { it.name to false }
+                ) { idx ->
+                    val style = quickStyles[idx]
+                    val (_, err) = app.aigcService.startArtRestyleJob(activePhoto.id, style.id, trigger = "4k_drawer")
+                    closeSettingsDrawer()
+                    showBanner(err ?: "百炼画师正在创作「${style.name}」...")
+                }
+                addDrawerChips(
+                    "动态壁画 & 首尾帧入画",
+                    listOf("魔法微动 (5秒)" to false, "现实入画 · 莫奈油画" to false, "现实入画 · 宫崎骏" to false)
+                ) { idx ->
+                    val (_, err) = when (idx) {
+                        0 -> app.aigcService.startLivingPhotoJob(activePhoto.id, "gentle_breeze", trigger = "4k_drawer")
+                        1 -> app.aigcService.startRealityToArtMorphJob(activePhoto.id, "monet_oil", trigger = "4k_drawer")
+                        else -> app.aigcService.startRealityToArtMorphJob(activePhoto.id, "ghibli_summer", trigger = "4k_drawer")
+                    }
+                    closeSettingsDrawer()
+                    showBanner(err ?: "通义万相正在渲染动态画境...")
+                }
+            }
+            addDrawerToggleRow(
+                title = "屏保每日自动焕新一张画境",
+                subtitle = "进入待机屏保时每日最多绘 1 张（约 ¥0.10/天）",
+                checked = aiCfg.autoDailyScreensaverAi
+            ) { next ->
+                app.bailianSettings.update { it.copy(autoDailyScreensaverAi = next) }
+                ArmsAnalytics.trackBailianConfigSaved(
+                    hasCustomEndpoint = aiCfg.baseUrl != com.guimi.photoframe.ai.BailianPayloadBuilder.DEFAULT_BASE_URL,
+                    verified = true,
+                    autoDailyEnabled = next
+                )
+                populateSettingsDrawer()
+            }
+        } else {
+            addDrawerInfoNote("未配置百炼 API Key：用手机扫码打开网页 →「画境」粘贴 API Key，即可解锁 AI 艺术重绘、魔法微动与首尾帧入画。")
         }
 
         addDrawerSection("AMBIENCE · 氛围与贴心选项")
@@ -1215,6 +1298,21 @@ class PhotoFrameStageController(
         addDrawerToggleRow("短视频默认静音", "关闭后轮播视频自动播放声音", s.videoMuted) { next ->
             app.settings.update { it.copy(videoMuted = next) }
         }
+
+        addDrawerInfoNote("设备编号 · ${ArmsAnalytics.getDeviceId()}   ·   AquaLume v${com.guimi.photoframe.BuildConfig.VERSION_NAME}")
+    }
+
+    private fun addDrawerInfoNote(text: String) {
+        val dp = context.resources.displayMetrics.density
+        val tv = TextView(context).apply {
+            this.text = text
+            typeface = fontRegular
+            textSize = 11.5f
+            setLineSpacing(4f * dp, 1f)
+            setTextColor(context.getColor(R.color.text_muted))
+            setPadding(0, (10 * dp).toInt(), 0, (6 * dp).toInt())
+        }
+        settingsDrawerContent.addView(tv)
     }
 
     private fun addDrawerSection(title: String) {

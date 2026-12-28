@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import com.guimi.photoframe.PhotoFrameApp
 import com.guimi.photoframe.R
+import com.guimi.photoframe.analytics.ArmsAnalytics
 import com.guimi.photoframe.service.PhotoFrameService
 import com.guimi.photoframe.ui.PhotoFrameStageController
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ class PhotoFrameDreamService : DreamService() {
 
     private val dreamScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: PhotoFrameStageController? = null
+    private var dreamStartMs: Long = 0L
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -61,11 +63,19 @@ class PhotoFrameDreamService : DreamService() {
 
     override fun onDreamingStarted() {
         super.onDreamingStarted()
+        dreamStartMs = System.currentTimeMillis()
+        val orient = if (resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels) "LANDSCAPE" else "PORTRAIT"
+        ArmsAnalytics.trackScreenSession("screensaver", "enter", orient)
+        // Optional daily AIGC masterpiece refresh when user opted in
+        (application as? PhotoFrameApp)?.aigcService?.triggerDailyScreensaverCurationIfDue()
         Log.i(TAG, "Dreaming started")
         controller?.onResume()
     }
 
     override fun onDreamingStopped() {
+        val durSec = if (dreamStartMs > 0L) ((System.currentTimeMillis() - dreamStartMs) / 1000L).coerceAtLeast(1L) else 0L
+        val orient = if (resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels) "LANDSCAPE" else "PORTRAIT"
+        ArmsAnalytics.trackScreenSession("screensaver", "exit", orient, durSec)
         Log.i(TAG, "Dreaming stopped")
         controller?.onPause()
         super.onDreamingStopped()

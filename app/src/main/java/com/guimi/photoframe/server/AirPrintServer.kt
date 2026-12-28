@@ -3,6 +3,8 @@ package com.guimi.photoframe.server
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
+import com.guimi.photoframe.PhotoFrameApp
+import com.guimi.photoframe.analytics.ArmsAnalytics
 import com.guimi.photoframe.data.MediaItem
 import com.guimi.photoframe.data.MediaRepository
 import com.guimi.photoframe.util.NetworkUtils
@@ -352,6 +354,13 @@ class AirPrintServer(
         if (savedItems.isNotEmpty()) {
             Log.i(TAG, "AirPrint saved ${savedItems.size} photo(s) from '$jobName'")
             repository.emitBatchEvent(savedItems, "airprint")
+            ArmsAnalytics.trackMediaUpload(
+                source = "airprint",
+                count = savedItems.size,
+                totalBytes = savedItems.sumOf { it.sizeBytes },
+                hasVideo = false
+            )
+            (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
         }
     }
 

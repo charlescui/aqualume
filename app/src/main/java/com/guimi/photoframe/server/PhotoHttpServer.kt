@@ -3,6 +3,11 @@ package com.guimi.photoframe.server
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.guimi.photoframe.PhotoFrameApp
+import com.guimi.photoframe.ai.AigcStyleCatalog
+import com.guimi.photoframe.ai.BailianAigcService
+import com.guimi.photoframe.ai.BailianSettings
+import com.guimi.photoframe.analytics.ArmsAnalytics
 import com.guimi.photoframe.data.FrameSettings
 import com.guimi.photoframe.data.MediaItem
 import com.guimi.photoframe.data.MediaRepository
@@ -34,6 +39,8 @@ class PhotoHttpServer(
     private val repository: MediaRepository,
     private val settings: FrameSettings,
     private val controlBus: RemoteControlBus,
+    private val bailianSettings: BailianSettings,
+    private val aigcService: BailianAigcService,
     private val port: Int = NetworkUtils.HTTP_PORT
 ) {
 
@@ -120,6 +127,7 @@ class PhotoHttpServer(
 
             when {
                 isGetOrHead && (path == "/" || path == "/index.html") -> {
+                    if (!headOnly) ArmsAnalytics.trackWebPortalVisit(headers["user-agent"])
                     serveAsset(output, "web/index.html", "text/html; charset=utf-8", headOnly)
                 }
                 isGetOrHead && path == "/manifest.json" -> {
@@ -172,6 +180,9 @@ class PhotoHttpServer(
                     val cap = if (json.has("caption")) json.optString("caption") else null
                     val updated = repository.updateMetadata(id, isFavorite = fav, caption = cap)
                     if (updated != null) {
+                        if (fav != null) {
+                            ArmsAnalytics.trackFavoriteToggle(fav, updated.mediaType.name, updated.isAiGenerated, "web_lightbox")
+                        }
                         sendJson(output, 200, JSONObject().put("ok", true).put("item", updated.toJson()))
                     } else {
                         sendJson(output, 404, JSONObject().put("error", "Media not found"))
@@ -180,6 +191,10 @@ class PhotoHttpServer(
                 method == "DELETE" && path.startsWith("/api/media/") -> {
                     val id = path.removePrefix("/api/media/").substringBefore('/')
                     val deleted = repository.deleteById(id)
+                    if (deleted) {
+                        ArmsAnalytics.trackMediaDelete("single", 1)
+                        (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
+                    }
                     sendJson(output, 200, JSONObject().put("ok", deleted).put("id", id))
                 }
                 method == "POST" && path == "/api/media/batch-delete" -> {
@@ -188,6 +203,10 @@ class PhotoHttpServer(
                     val idsArr = json.optJSONArray("ids") ?: JSONArray()
                     val ids = (0 until idsArr.length()).mapNotNull { idsArr.optString(it).takeIf { s -> s.isNotBlank() } }
                     val removed = repository.deleteByIds(ids)
+                    if (removed > 0) {
+                        ArmsAnalytics.trackMediaDelete("batch", removed)
+                        (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
+                    }
                     sendJson(output, 200, JSONObject().put("ok", true).put("removed", removed))
                 }
                 isGetOrHead && path == "/api/settings" -> {
@@ -197,6 +216,12 @@ class PhotoHttpServer(
                     val body = readBodyToByteArray(input, headers, MAX_JSON_BODY)
                     val json = JSONObject(String(body, Charsets.UTF_8))
                     val updated = settings.updateFromJson(json)
+                    val keys = json.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        ArmsAnalytics.trackGallerySettingChange(k, json.opt(k)?.toString().orEmpty(), "web_ui")
+                    }
+                    (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
                     sendJson(output, 200, updated.toJson())
                 }
                 method == "POST" && path == "/api/control" -> {
@@ -218,12 +243,39 @@ class PhotoHttpServer(
                         ok = SystemScreensaverHelper.setIdleTimeoutMinutes(context, json.optInt("timeoutMinutes", 3)) && ok
                     }
                     val resp = SystemScreensaverHelper.getStatusJson(context).put("ok", ok)
+                    ArmsAnalytics.trackScreensaverConfigChange(
+                        enabled = resp.optBoolean("enabled"),
+                        timeoutMinutes = resp.optInt("timeoutMinutes", 3),
+                        trigger = "web_ui"
+                    )
+                    (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
                     sendJson(output, if (ok) 200 else 403, resp)
                 }
+                isGetOrHead && path == "/api/ai/config" -> {
+                    handleGetAiConfig(output)
+                }
+                method == "POST" && path == "/api/ai/config" -> {
+                    val body = readBodyToByteArray(input, headers, MAX_JSON_BODY)
+                    handleUpdateAiConfig(output, JSONObject(String(body, Charsets.UTF_8)))
+                }
+                method == "POST" && path == "/api/ai/test" -> {
+                    val body = readBodyToByteArray(input, headers, MAX_JSON_BODY)
+                    val json = if (body.isNotEmpty()) JSONObject(String(body, Charsets.UTF_8)) else JSONObject()
+                    handleTestAiConfig(output, json)
+                }
+                isGetOrHead && path == "/api/ai/jobs" -> {
+                    sendJson(output, 200, JSONObject().put("jobs", aigcService.listJobsJson()))
+                }
+                method == "POST" && path == "/api/ai/generate" -> {
+                    val body = readBodyToByteArray(input, headers, MAX_JSON_BODY)
+                    handleAiGenerate(output, JSONObject(String(body, Charsets.UTF_8)))
+                }
                 isGetOrHead && path == "/api/shortcut/ip" -> {
+                    if (!headOnly) ArmsAnalytics.trackShortcutDownload("ip")
                     serveShortcutAsset(output, "shortcuts/send_to_frame_ip.shortcut", "传到闺蜜机相册.shortcut", headOnly)
                 }
                 isGetOrHead && path == "/api/shortcut/mdns" -> {
+                    if (!headOnly) ArmsAnalytics.trackShortcutDownload("mdns")
                     serveShortcutAsset(output, "shortcuts/send_to_frame_mdns.shortcut", "传到闺蜜机相册(自动发现).shortcut", headOnly)
                 }
                 else -> {
@@ -244,6 +296,7 @@ class PhotoHttpServer(
         val freeBytes = runCatching { context.getExternalFilesDir(null)?.usableSpace ?: 0L }.getOrDefault(0L)
         val json = JSONObject().apply {
             put("deviceName", "${Build.MANUFACTURER} ${Build.MODEL}")
+            put("deviceId", ArmsAnalytics.getDeviceId())
             put("serviceName", NetworkUtils.SERVICE_DISPLAY_NAME)
             put("ip", ip)
             put("httpPort", NetworkUtils.HTTP_PORT)
@@ -254,6 +307,9 @@ class PhotoHttpServer(
             put("photoCount", items.count { it.mediaType == MediaType.PHOTO })
             put("videoCount", items.count { it.mediaType == MediaType.VIDEO })
             put("favoriteCount", items.count { it.isFavorite })
+            put("aiCount", items.count { it.isAiGenerated })
+            put("aiConfigured", bailianSettings.current.isConfigured)
+            put("autoDailyAi", bailianSettings.current.autoDailyScreensaverAi)
             put("totalSizeBytes", repository.totalSizeBytes())
             put("freeStorageBytes", freeBytes)
             put("settings", settings.current.toJson())
@@ -304,6 +360,9 @@ class PhotoHttpServer(
         val (item, file) = pair
         val downloadName = MediaDownloadHelper.buildSafeDownloadName(item)
         val disposition = MediaDownloadHelper.buildContentDisposition(downloadName)
+        if (!headOnly) {
+            ArmsAnalytics.trackMediaDownload("single", 1, file.length())
+        }
         streamFile(output, file, item.mimeType, null, "no-store", headOnly, disposition)
     }
 
@@ -355,6 +414,12 @@ class PhotoHttpServer(
         val zipName = "AquaLume_水漾时光_${day}_${entries.size}项.zip"
         val disposition = MediaDownloadHelper.buildContentDisposition(zipName, "AquaLume_Album_$day")
 
+        ArmsAnalytics.trackMediaDownload(
+            mode = if (downloadAll) "zip_all" else "zip_selected",
+            count = entries.size,
+            totalBytes = entries.sumOf { it.second.length() }
+        )
+
         val header = buildString {
             append("HTTP/1.1 200 OK\r\n")
             append("Content-Type: application/zip\r\n")
@@ -370,6 +435,84 @@ class PhotoHttpServer(
         val chunked = HttpChunkedOutputStream(output)
         MediaDownloadHelper.writeStoredZip(entries, chunked)
         chunked.finish()
+    }
+
+    private fun handleGetAiConfig(output: OutputStream) {
+        val resp = JSONObject().apply {
+            put("config", bailianSettings.current.toSafeJson())
+            put("catalog", AigcStyleCatalog.toCatalogJson())
+            put("jobs", aigcService.listJobsJson())
+        }
+        sendJson(output, 200, resp)
+    }
+
+    private fun handleUpdateAiConfig(output: OutputStream, json: JSONObject) {
+        val updated = bailianSettings.updateFromJson(json)
+        var verified = false
+        var verifyMsg = if (updated.isConfigured) "百炼配置已保存" else "已清除 API Key"
+        if (json.optBoolean("verify", false) && updated.isConfigured) {
+            val (ok, msg) = aigcService.verifyConnection(updated.apiKey, updated.baseUrl)
+            verified = ok
+            verifyMsg = msg
+        }
+        ArmsAnalytics.trackBailianConfigSaved(
+            hasCustomEndpoint = updated.baseUrl != com.guimi.photoframe.ai.BailianPayloadBuilder.DEFAULT_BASE_URL,
+            verified = verified,
+            autoDailyEnabled = updated.autoDailyScreensaverAi
+        )
+        (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
+        sendJson(
+            output,
+            200,
+            JSONObject().apply {
+                put("ok", true)
+                put("verified", verified)
+                put("message", verifyMsg)
+                put("config", updated.toSafeJson())
+            }
+        )
+    }
+
+    private fun handleTestAiConfig(output: OutputStream, json: JSONObject) {
+        val rawKey = json.optString("apiKey", "").trim()
+        val key = if (rawKey.isNotEmpty() && !rawKey.contains("••••")) rawKey else bailianSettings.current.apiKey
+        val baseUrl = json.optString("baseUrl", "").trim().ifBlank { bailianSettings.current.baseUrl }
+        val (ok, msg) = aigcService.verifyConnection(key, baseUrl)
+        sendJson(output, 200, JSONObject().put("ok", ok).put("message", msg))
+    }
+
+    private fun handleAiGenerate(output: OutputStream, json: JSONObject) {
+        val feature = json.optString("feature", "art_restyle").trim()
+        val sourceItemId = json.optString("sourceItemId", "").trim()
+        val secondItemId = json.optString("secondItemId", "").trim()
+        val styleId = json.optString("styleId", "aqualume_atelier").trim()
+        val moodId = json.optString("moodId", "gentle_breeze").trim()
+        val customWish = json.optString("customWish", "").trim()
+        val trigger = json.optString("trigger", "web_studio").trim().ifBlank { "web_studio" }
+
+        if (feature == "poetic_caption") {
+            val (caption, err) = aigcService.generatePoeticCaptionSync(sourceItemId, trigger)
+            if (caption != null) {
+                sendJson(output, 200, JSONObject().put("ok", true).put("caption", caption))
+            } else {
+                sendJson(output, 400, JSONObject().put("ok", false).put("error", err ?: "配文生成失败"))
+            }
+            return
+        }
+
+        val (job, err) = when (feature) {
+            "art_restyle" -> aigcService.startArtRestyleJob(sourceItemId, styleId, customWish, trigger)
+            "living_photo" -> aigcService.startLivingPhotoJob(sourceItemId, moodId, customWish, trigger)
+            "reality_to_art" -> aigcService.startRealityToArtMorphJob(sourceItemId, styleId, customWish, trigger)
+            "dual_morph" -> aigcService.startDualPhotoMorphJob(sourceItemId, secondItemId, customWish, trigger)
+            else -> null to "未知的 AI 创作类型"
+        }
+
+        if (job != null) {
+            sendJson(output, 200, JSONObject().put("ok", true).put("job", job.toJson()))
+        } else {
+            sendJson(output, 400, JSONObject().put("ok", false).put("error", err ?: "启动创作失败"))
+        }
     }
 
     private fun handleControl(output: OutputStream, json: JSONObject) {
@@ -445,6 +588,13 @@ class PhotoHttpServer(
 
         if (savedItems.isNotEmpty()) {
             repository.emitBatchEvent(savedItems, source)
+            ArmsAnalytics.trackMediaUpload(
+                source = source,
+                count = savedItems.size,
+                totalBytes = savedItems.sumOf { it.sizeBytes },
+                hasVideo = savedItems.any { it.mediaType == MediaType.VIDEO }
+            )
+            (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
         }
 
         val arr = JSONArray()

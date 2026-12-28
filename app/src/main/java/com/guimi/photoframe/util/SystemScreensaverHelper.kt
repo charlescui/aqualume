@@ -13,6 +13,8 @@ import org.json.JSONObject
  */
 object SystemScreensaverHelper {
     private const val TAG = "SystemScreensaver"
+    private const val PREFS_NAME = "guimi_frame_settings"
+    private const val KEY_WANTS_SCREENSAVER = "user_wants_screensaver_default"
     const val DREAM_COMPONENT = "com.guimi.photoframe/com.guimi.photoframe.dream.PhotoFrameDreamService"
     const val DEFAULT_IDLE_TIMEOUT_MINUTES = 3
 
@@ -64,11 +66,33 @@ object SystemScreensaverHelper {
             } else {
                 Settings.Secure.putInt(cr, "screensaver_enabled", 0)
             }
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_WANTS_SCREENSAVER, enabled)
+                .apply()
             Log.i(TAG, "Updated system screensaver_enabled=$enabled")
             true
         } catch (e: Exception) {
             Log.w(TAG, "Failed writing screensaver settings (grant WRITE_SECURE_SETTINGS via ADB): ${e.message}")
             false
+        }
+    }
+
+    /**
+     * Guards against vendor boot receivers (e.g., Hisense frametvalbum) resetting screensaver_components on reboot.
+     */
+    fun reinforceIfPreferred(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (isScreensaverEnabled(context) && isOurDreamSelected(context)) {
+            if (!prefs.getBoolean(KEY_WANTS_SCREENSAVER, false)) {
+                prefs.edit().putBoolean(KEY_WANTS_SCREENSAVER, true).apply()
+            }
+            return
+        }
+        val userWants = prefs.getBoolean(KEY_WANTS_SCREENSAVER, false)
+        if (userWants && canWriteSecureSettings(context)) {
+            Log.i(TAG, "Restoring default screensaver after boot/system reset")
+            setScreensaverEnabled(context, true)
         }
     }
 

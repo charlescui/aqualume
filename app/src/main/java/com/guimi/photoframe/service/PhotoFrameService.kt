@@ -7,7 +7,9 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import com.guimi.photoframe.MainActivity
 import com.guimi.photoframe.PhotoFrameApp
@@ -15,6 +17,7 @@ import com.guimi.photoframe.server.AirPrintServer
 import com.guimi.photoframe.server.MdnsResponder
 import com.guimi.photoframe.server.PhotoHttpServer
 import com.guimi.photoframe.util.NetworkUtils
+import com.guimi.photoframe.util.SystemScreensaverHelper
 
 /**
  * Persistent foreground service keeping HTTP Web album, AirPrint IPP receiver,
@@ -56,6 +59,13 @@ class PhotoFrameService : Service() {
         ).also { it.start() }
 
         mdnsResponder = MdnsResponder(this).also { it.start() }
+
+        // Reinforce system screensaver registration shortly after boot in case vendor boot receiver overwrites it
+        SystemScreensaverHelper.reinforceIfPreferred(this)
+        Handler(Looper.getMainLooper()).postDelayed({
+            runCatching { SystemScreensaverHelper.reinforceIfPreferred(this) }
+        }, 12_000L)
+
         Log.i(TAG, "PhotoFrameService started: web=${NetworkUtils.getWebUrl()} mdns=${NetworkUtils.getMdnsWebUrl()}")
     }
 

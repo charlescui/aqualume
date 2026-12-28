@@ -277,6 +277,40 @@ object ArmsAnalytics {
         )
     }
 
+    fun trackScreenOffScheduleUpdated(
+        enabled: Boolean,
+        startTime: String,
+        endTime: String,
+        daysMask: Int,
+        countdownMin: Int,
+        trigger: String
+    ) {
+        trackEvent(
+            name = "screen_off_schedule",
+            group = "gallery",
+            attributes = mapOf(
+                "enabled" to enabled,
+                "start_time" to startTime,
+                "end_time" to endTime,
+                "days_mask" to daysMask,
+                "countdown_min" to countdownMin,
+                "trigger" to trigger
+            )
+        )
+    }
+
+    fun trackScreenOffState(entered: Boolean, trigger: String, tier: String) {
+        trackEvent(
+            name = if (entered) "screen_off_entered" else "screen_off_woken",
+            group = "gallery",
+            attributes = mapOf(
+                "entered" to entered,
+                "trigger" to trigger,
+                "power_tier" to tier
+            )
+        )
+    }
+
     fun trackScreensaverConfigChange(enabled: Boolean, timeoutMinutes: Int, trigger: String) {
         trackEvent(
             name = "screensaver_config",

@@ -1,5 +1,6 @@
 package com.guimi.photoframe
 
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.WindowManager
@@ -7,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.guimi.photoframe.analytics.ArmsAnalytics
+import com.guimi.photoframe.power.ScreenPowerController
 import com.guimi.photoframe.service.PhotoFrameService
 import com.guimi.photoframe.ui.PhotoFrameStageController
 
@@ -18,7 +20,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Keep screen always on when manually opened as dedicated photo frame
+        // Allow scheduled morning wake-up alarms to turn the physical screen back on over lockscreen
+        setTurnScreenOn(true)
+        setShowWhenLocked(true)
+
+        // Default keep-screen-on; PhotoFrameStageController dynamically clears this during scheduled screen-off
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
@@ -37,8 +43,27 @@ class MainActivity : AppCompatActivity() {
                     requestedOrientation = desired
                 }
             },
-            onExitRequested = null
+            onExitRequested = null,
+            onScreenOffChanged = null,
+            onRequestEnableDeviceAdmin = {
+                runCatching { startActivity(ScreenPowerController.createEnableDeviceAdminIntent(this)) }
+            }
         ).also { it.start() }
+
+        handleWakeIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWakeIntent(intent)
+    }
+
+    private fun handleWakeIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(ScreenPowerController.EXTRA_WAKE_FROM_SCHEDULE, false) == true) {
+            val trigger = intent.getStringExtra(ScreenPowerController.EXTRA_WAKE_TRIGGER) ?: "scheduled_alarm"
+            controller?.wakeFromScreenOff(trigger)
+        }
     }
 
     override fun onResume() {

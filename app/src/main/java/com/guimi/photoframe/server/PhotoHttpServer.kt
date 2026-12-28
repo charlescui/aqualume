@@ -14,6 +14,8 @@ import com.guimi.photoframe.data.MediaRepository
 import com.guimi.photoframe.data.MediaType
 import com.guimi.photoframe.data.RemoteCommand
 import com.guimi.photoframe.data.RemoteControlBus
+import com.guimi.photoframe.power.ScreenOffScheduleCalculator
+import com.guimi.photoframe.power.ScreenPowerController
 import com.guimi.photoframe.util.NetworkUtils
 import com.guimi.photoframe.util.SystemScreensaverHelper
 import org.json.JSONArray
@@ -217,9 +219,24 @@ class PhotoHttpServer(
                     val json = JSONObject(String(body, Charsets.UTF_8))
                     val updated = settings.updateFromJson(json)
                     val keys = json.keys()
+                    var scheduleTouched = false
                     while (keys.hasNext()) {
                         val k = keys.next()
+                        if (k.startsWith("screenOff") || k.startsWith("countdown")) scheduleTouched = true
                         ArmsAnalytics.trackGallerySettingChange(k, json.opt(k)?.toString().orEmpty(), "web_ui")
+                    }
+                    if (scheduleTouched) {
+                        val cdMin = if (updated.countdownOffAtMs > System.currentTimeMillis()) {
+                            (((updated.countdownOffAtMs - System.currentTimeMillis()) + 59_999L) / 60_000L).toInt()
+                        } else 0
+                        ArmsAnalytics.trackScreenOffScheduleUpdated(
+                            enabled = updated.screenOffEnabled,
+                            startTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffStartMinute),
+                            endTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffEndMinute),
+                            daysMask = updated.screenOffDaysMask,
+                            countdownMin = cdMin,
+                            trigger = "web_ui"
+                        )
                     }
                     (context.applicationContext as? PhotoFrameApp)?.syncAnalyticsProfile()
                     sendJson(output, 200, updated.toJson())
@@ -314,12 +331,39 @@ class PhotoHttpServer(
             put("freeStorageBytes", freeBytes)
             put("settings", settings.current.toJson())
             put("screensaver", SystemScreensaverHelper.getStatusJson(context))
+            val nowMs = System.currentTimeMillis()
+            val decision = ScreenOffScheduleCalculator.evaluate(
+                settings = settings.current,
+                nowMillis = nowMs,
+                manualScreenOff = playback.isScreenOff && playback.screenOffReason == "manual",
+                tempWakeUntilMs = playback.tempWakeUntilMs
+            )
+            put("screenOff", JSONObject().apply {
+                put("enabled", settings.current.screenOffEnabled)
+                put("startMinute", settings.current.screenOffStartMinute)
+                put("endMinute", settings.current.screenOffEndMinute)
+                put("startTime", ScreenOffScheduleCalculator.formatMinuteOfDay(settings.current.screenOffStartMinute))
+                put("endTime", ScreenOffScheduleCalculator.formatMinuteOfDay(settings.current.screenOffEndMinute))
+                put("daysMask", settings.current.screenOffDaysMask)
+                put("daysLabel", ScreenOffScheduleCalculator.formatDaysMaskLabel(settings.current.screenOffDaysMask))
+                put("countdownOffAtMs", settings.current.countdownOffAtMs)
+                put("countdownRemainingSec", decision.countdownRemainingSec)
+                put("isScreenOff", playback.isScreenOff)
+                put("reason", playback.screenOffReason)
+                put("tempWakeUntilMs", playback.tempWakeUntilMs)
+                put("nextTransitionType", decision.nextTransition?.type?.name ?: "")
+                put("nextTransitionAtMs", decision.nextTransition?.triggerAtMs ?: 0L)
+                put("deviceAdminActive", ScreenPowerController.isDeviceAdminActive(context))
+                put("isHardwareScreenOn", ScreenPowerController.isHardwareScreenOn(context))
+            })
             put("playback", JSONObject().apply {
                 put("isPlaying", playback.isPlaying)
                 put("currentIds", JSONArray(playback.currentIds))
                 put("layoutTag", playback.layoutTag)
                 put("isDualMode", playback.isDualMode)
                 put("isNightStandby", playback.isNightStandby)
+                put("isScreenOff", playback.isScreenOff)
+                put("screenOffReason", playback.screenOffReason)
                 put("screenOrientation", playback.screenOrientation)
             })
         }
@@ -527,6 +571,29 @@ class PhotoHttpServer(
                 if (id.isNotBlank()) controlBus.send(RemoteCommand.ShowItem(id))
             }
             "showQr" -> controlBus.send(RemoteCommand.ShowQrDialog)
+            "screenOffNow" -> {
+                controlBus.send(RemoteCommand.ScreenOffNow("manual"))
+                if (ScreenPowerController.isDeviceAdminActive(context)) {
+                    ScreenPowerController.tryLockScreenNow(context)
+                }
+            }
+            "wakeScreenNow" -> {
+                controlBus.send(RemoteCommand.WakeScreenNow("remote_web"))
+                ScreenPowerController.wakeHardwareScreen(context, launchActivity = true, trigger = "remote_web")
+            }
+            "setSleepCountdown" -> {
+                val mins = json.optInt("minutes", 0).coerceIn(0, 720)
+                val targetMs = if (mins > 0) System.currentTimeMillis() + mins * 60_000L else 0L
+                val updated = settings.update { it.copy(countdownOffAtMs = targetMs) }
+                ArmsAnalytics.trackScreenOffScheduleUpdated(
+                    enabled = updated.screenOffEnabled,
+                    startTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffStartMinute),
+                    endTime = ScreenOffScheduleCalculator.formatMinuteOfDay(updated.screenOffEndMinute),
+                    daysMask = updated.screenOffDaysMask,
+                    countdownMin = mins,
+                    trigger = "web_ui"
+                )
+            }
             else -> {
                 sendJson(output, 400, JSONObject().put("error", "Unknown action"))
                 return

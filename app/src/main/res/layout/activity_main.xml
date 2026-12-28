@@ -4,8 +4,7 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/canvas_obsidian"
-    android:keepScreenOn="true">
+    android:background="@color/canvas_obsidian">
 
     <!-- Ambient blurred background layer -->
     <ImageView
@@ -1178,5 +1177,16 @@
             </ScrollView>
         </LinearLayout>
     </FrameLayout>
+
+    <!-- Pure Pitch-Black Screen-Off Curtain (Tier 3 instant blackout + touch-to-wake) -->
+    <FrameLayout
+        android:id="@+id/screenOffOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FF000000"
+        android:clickable="true"
+        android:elevation="40dp"
+        android:focusable="true"
+        android:visibility="gone" />
 
 </FrameLayout>

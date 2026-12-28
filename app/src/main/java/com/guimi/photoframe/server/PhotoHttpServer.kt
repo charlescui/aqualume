@@ -149,6 +149,14 @@ class PhotoHttpServer(
                     val id = path.removePrefix("/api/thumb/").substringBefore('/')
                     handleGetThumb(output, id, headOnly)
                 }
+                isGetOrHead && path.startsWith("/api/download/") -> {
+                    val id = path.removePrefix("/api/download/").substringBefore('/')
+                    handleDownloadMedia(output, id, headOnly)
+                }
+                (method == "GET" || method == "POST") &&
+                    (path == "/api/download-zip" || path == "/api/media/download-zip") -> {
+                    handleDownloadZip(input, output, headers, queryMap, method)
+                }
                 isGetOrHead && path.startsWith("/api/media/") -> {
                     val id = path.removePrefix("/api/media/").substringBefore('/')
                     handleGetMedia(output, id, headers["range"], headOnly)
@@ -285,6 +293,83 @@ class PhotoHttpServer(
         }
         val (item, file) = pair
         streamFile(output, file, item.mimeType, rangeHeader, "public, max-age=86400", headOnly)
+    }
+
+    private fun handleDownloadMedia(output: OutputStream, id: String, headOnly: Boolean = false) {
+        val pair = repository.getMediaFileById(id)
+        if (pair == null) {
+            sendJson(output, 404, JSONObject().put("error", "Media not found"))
+            return
+        }
+        val (item, file) = pair
+        val downloadName = MediaDownloadHelper.buildSafeDownloadName(item)
+        val disposition = MediaDownloadHelper.buildContentDisposition(downloadName)
+        streamFile(output, file, item.mimeType, null, "no-store", headOnly, disposition)
+    }
+
+    private fun handleDownloadZip(
+        input: BufferedInputStream,
+        output: OutputStream,
+        headers: Map<String, String>,
+        query: Map<String, String>,
+        method: String
+    ) {
+        val rawBody = if (method == "POST") {
+            String(readBodyToByteArray(input, headers, MAX_JSON_BODY), Charsets.UTF_8)
+        } else {
+            ""
+        }
+        val contentType = headers["content-type"].orEmpty()
+        val (downloadAll, requestedIds) = MediaDownloadHelper.parseRequestedIds(rawBody, contentType, query)
+
+        val filter = query["filter"]?.uppercase(Locale.US)
+        val matchedItems = if (downloadAll) {
+            repository.items.value.filter { item ->
+                when (filter) {
+                    "FAV" -> item.isFavorite
+                    "PHOTO" -> item.mediaType == MediaType.PHOTO
+                    "VIDEO" -> item.mediaType == MediaType.VIDEO
+                    else -> true
+                }
+            }
+        } else {
+            val idSet = requestedIds.toSet()
+            repository.items.value.filter { it.id in idSet }
+        }
+
+        val entries = matchedItems.mapNotNull { item ->
+            val file = repository.getMediaFile(item)
+            if (file.exists() && file.isFile) {
+                MediaDownloadHelper.buildSafeDownloadName(item) to file
+            } else {
+                null
+            }
+        }
+
+        if (entries.isEmpty()) {
+            sendJson(output, 404, JSONObject().put("error", "No matching media files to download"))
+            return
+        }
+
+        val day = java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(java.util.Date())
+        val zipName = "AquaLume_水漾时光_${day}_${entries.size}项.zip"
+        val disposition = MediaDownloadHelper.buildContentDisposition(zipName, "AquaLume_Album_$day")
+
+        val header = buildString {
+            append("HTTP/1.1 200 OK\r\n")
+            append("Content-Type: application/zip\r\n")
+            append("Content-Disposition: $disposition\r\n")
+            append("Transfer-Encoding: chunked\r\n")
+            append("Cache-Control: no-store\r\n")
+            append("Access-Control-Allow-Origin: *\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        output.write(header.toByteArray(Charsets.US_ASCII))
+        output.flush()
+
+        val chunked = HttpChunkedOutputStream(output)
+        MediaDownloadHelper.writeStoredZip(entries, chunked)
+        chunked.finish()
     }
 
     private fun handleControl(output: OutputStream, json: JSONObject) {
@@ -668,7 +753,8 @@ class PhotoHttpServer(
         contentType: String,
         rangeHeader: String?,
         cacheControl: String,
-        headOnly: Boolean = false
+        headOnly: Boolean = false,
+        contentDisposition: String? = null
     ) {
         val total = file.length()
         var start = 0L
@@ -695,6 +781,9 @@ class PhotoHttpServer(
         val header = buildString {
             append("HTTP/1.1 $status\r\n")
             append("Content-Type: $contentType\r\n")
+            if (!contentDisposition.isNullOrBlank()) {
+                append("Content-Disposition: $contentDisposition\r\n")
+            }
             append("Accept-Ranges: bytes\r\n")
             if (isPartial) {
                 append("Content-Range: bytes $start-$end/$total\r\n")

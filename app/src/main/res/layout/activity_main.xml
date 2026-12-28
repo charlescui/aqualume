@@ -549,6 +549,34 @@
                             android:text="或 Safari 访问 http://xiangce.local:8080"
                             android:textColor="@color/text_muted"
                             android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:id="@+id/welcomeExitDreamBtn"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@drawable/bg_aqua_pill"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="18dp"
+                            android:paddingEnd="18dp"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
+                                android:src="@drawable/ic_exit_home"
+                                android:contentDescription="@null" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="7dp"
+                                android:text="退出屏保 · 回到桌面"
+                                android:textColor="@color/aqua_light"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -610,6 +638,37 @@
                 android:textSize="13sp" />
         </LinearLayout>
     </FrameLayout>
+
+    <!-- Top-Right Exit Screensaver Pill (shown with HUD in DreamService mode) -->
+    <LinearLayout
+        android:id="@+id/topExitDreamPill"
+        android:layout_width="wrap_content"
+        android:layout_height="46dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="28dp"
+        android:layout_marginEnd="28dp"
+        android:background="@drawable/bg_glass_panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="18dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="19dp"
+            android:layout_height="19dp"
+            android:src="@drawable/ic_exit_home"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="回到桌面"
+            android:textColor="@color/aqua_light"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Top Incoming Media / Action Toast Banner -->
     <TextView
@@ -840,6 +899,35 @@
                     android:padding="11dp"
                     android:src="@drawable/ic_settings"
                     android:contentDescription="设置" />
+
+                <!-- Exit Screensaver (visible in DreamService standby mode) -->
+                <LinearLayout
+                    android:id="@+id/btnHudExitDream"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_hud_btn"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="14dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_exit_home"
+                        android:contentDescription="@null" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="7dp"
+                        android:text="退出屏保"
+                        android:textColor="@color/aqua_light"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
         </HorizontalScrollView>
     </LinearLayout>

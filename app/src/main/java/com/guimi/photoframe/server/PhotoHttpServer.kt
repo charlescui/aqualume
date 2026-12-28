@@ -10,6 +10,7 @@ import com.guimi.photoframe.data.MediaType
 import com.guimi.photoframe.data.RemoteCommand
 import com.guimi.photoframe.data.RemoteControlBus
 import com.guimi.photoframe.util.NetworkUtils
+import com.guimi.photoframe.util.SystemScreensaverHelper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -187,6 +188,22 @@ class PhotoHttpServer(
                     val json = JSONObject(String(body, Charsets.UTF_8))
                     handleControl(output, json)
                 }
+                isGetOrHead && path == "/api/screensaver" -> {
+                    sendJson(output, 200, SystemScreensaverHelper.getStatusJson(context))
+                }
+                method == "POST" && path == "/api/screensaver" -> {
+                    val body = readBodyToByteArray(input, headers, MAX_JSON_BODY)
+                    val json = JSONObject(String(body, Charsets.UTF_8))
+                    var ok = true
+                    if (json.has("enabled")) {
+                        ok = SystemScreensaverHelper.setScreensaverEnabled(context, json.optBoolean("enabled")) && ok
+                    }
+                    if (json.has("timeoutMinutes")) {
+                        ok = SystemScreensaverHelper.setIdleTimeoutMinutes(context, json.optInt("timeoutMinutes", 3)) && ok
+                    }
+                    val resp = SystemScreensaverHelper.getStatusJson(context).put("ok", ok)
+                    sendJson(output, if (ok) 200 else 403, resp)
+                }
                 isGetOrHead && path == "/api/shortcut/ip" -> {
                     serveShortcutAsset(output, "shortcuts/send_to_frame_ip.shortcut", "传到闺蜜机相册.shortcut", headOnly)
                 }
@@ -224,6 +241,7 @@ class PhotoHttpServer(
             put("totalSizeBytes", repository.totalSizeBytes())
             put("freeStorageBytes", freeBytes)
             put("settings", settings.current.toJson())
+            put("screensaver", SystemScreensaverHelper.getStatusJson(context))
             put("playback", JSONObject().apply {
                 put("isPlaying", playback.isPlaying)
                 put("currentIds", JSONArray(playback.currentIds))

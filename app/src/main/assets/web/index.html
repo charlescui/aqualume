@@ -408,6 +408,38 @@
 
       <div class="card">
         <h2>
+          <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
+          系统待机默认屏保
+          <span class="tag" id="saverBadge">检测中</span>
+        </h2>
+        <p style="margin-bottom:6px">利用 Android 原生屏保机制：看视频、视频通话等常亮场景<strong>绝不打断</strong>，只有闲置无操作满设定时间后才自动弹出相册屏保；屏保内可直接滑动切图、双击收藏，点「回到桌面」或返回键退出。</p>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">闲置自动进入水漾相册屏保</div>
+            <div class="setting-desc">拔电用内置电池待机也同样支持</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="setSaverEnabled" onchange="saveScreensaver({enabled: this.checked})"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">无操作进入屏保时间</div>
+            <div class="setting-desc">默认 3 分钟，可随时自由调整</div>
+          </div>
+          <select id="setSaverTimeout" onchange="saveScreensaver({timeoutMinutes: Number(this.value)})">
+            <option value="1">1 分钟</option>
+            <option value="2">2 分钟</option>
+            <option value="3">3 分钟（默认）</option>
+            <option value="5">5 分钟</option>
+            <option value="10">10 分钟</option>
+            <option value="15">15 分钟</option>
+            <option value="30">30 分钟</option>
+            <option value="60">60 分钟</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
           <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/></svg>
           轮播方式与展示美学
         </h2>
@@ -678,6 +710,18 @@
         document.getElementById('setShowClock').checked = !!s.showClock;
         document.getElementById('setShowCaption').checked = s.showCaption !== false;
         document.getElementById('setShowQr').checked = !!s.showCornerQr;
+
+        const sv = data.screensaver || {};
+        document.getElementById('setSaverEnabled').checked = !!sv.enabled;
+        const tSel = document.getElementById('setSaverTimeout');
+        const tVal = String(sv.timeoutMinutes || 3);
+        if (!Array.from(tSel.options).some(o => o.value === tVal)) {
+          tSel.add(new Option(`${tVal} 分钟`, tVal));
+        }
+        tSel.value = tVal;
+        document.getElementById('saverBadge').textContent = sv.enabled && sv.isDefault
+          ? `已就绪 · ${tVal} 分钟`
+          : (sv.enabled ? '已开启' : '未开启');
         renderGrid();
       } catch (e) {
         console.error(e);
@@ -914,6 +958,24 @@
           body: JSON.stringify({ [key]: value })
         });
         showToast('已实时同步到闺蜜机');
+        setTimeout(fetchStatus, 280);
+      } catch (e) {
+        showToast('同步失败，请检查 Wi-Fi');
+      }
+    }
+
+    async function saveScreensaver(payload) {
+      try {
+        const res = await fetch('/api/screensaver', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showToast('系统待机屏保配置已生效');
+        } else {
+          showToast('请先通过 ADB 授权系统屏保写入权限');
+        }
         setTimeout(fetchStatus, 280);
       } catch (e) {
         showToast('同步失败，请检查 Wi-Fi');

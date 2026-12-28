@@ -70,8 +70,13 @@ data class MediaItem(
     val takenAt: Long = addedAt,
     val source: String = "web",
     val isFavorite: Boolean = false,
-    val caption: String = ""
+    val caption: String = "",
+    val aiStyleName: String = "",
+    val aiOriginId: String = ""
 ) {
+    val isAiGenerated: Boolean
+        get() = source.startsWith("aigc") || aiStyleName.isNotBlank()
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
         put("fileName", fileName)
@@ -88,6 +93,9 @@ data class MediaItem(
         put("source", source)
         put("isFavorite", isFavorite)
         put("caption", caption)
+        put("aiStyleName", aiStyleName)
+        put("aiOriginId", aiOriginId)
+        put("isAiGenerated", isAiGenerated)
     }
 
     companion object {
@@ -110,7 +118,9 @@ data class MediaItem(
                 takenAt = obj.optLong("takenAt", added),
                 source = obj.optString("source", "web"),
                 isFavorite = obj.optBoolean("isFavorite", false),
-                caption = obj.optString("caption", "")
+                caption = obj.optString("caption", ""),
+                aiStyleName = obj.optString("aiStyleName", ""),
+                aiOriginId = obj.optString("aiOriginId", "")
             )
         }
     }

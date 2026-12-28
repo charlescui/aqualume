@@ -6,12 +6,14 @@ import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.guimi.photoframe.analytics.ArmsAnalytics
 import com.guimi.photoframe.service.PhotoFrameService
 import com.guimi.photoframe.ui.PhotoFrameStageController
 
 class MainActivity : AppCompatActivity() {
 
     private var controller: PhotoFrameStageController? = null
+    private var sessionStartMs: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,10 +43,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        sessionStartMs = System.currentTimeMillis()
+        val orient = if (resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels) "LANDSCAPE" else "PORTRAIT"
+        ArmsAnalytics.trackScreenSession("main_app", "enter", orient)
+        (application as? PhotoFrameApp)?.aigcService?.triggerDailyScreensaverCurationIfDue()
         controller?.onResume()
     }
 
     override fun onPause() {
+        val durSec = if (sessionStartMs > 0L) ((System.currentTimeMillis() - sessionStartMs) / 1000L).coerceAtLeast(1L) else 0L
+        val orient = if (resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels) "LANDSCAPE" else "PORTRAIT"
+        ArmsAnalytics.trackScreenSession("main_app", "exit", orient, durSec)
         controller?.onPause()
         super.onPause()
     }

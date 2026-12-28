@@ -66,13 +66,15 @@ class MediaRepository(private val context: Context) {
         declaredMime: String?,
         source: String,
         caption: String = "",
-        emitEvent: Boolean = true
+        emitEvent: Boolean = true,
+        aiStyleName: String = "",
+        aiOriginId: String = ""
     ): MediaItem? {
         if (bytes.isEmpty()) return null
         val tempFile = File.createTempFile("upload_", ".tmp", context.cacheDir)
         try {
             FileOutputStream(tempFile).use { it.write(bytes) }
-            return ingestTempFile(tempFile, originalName, declaredMime, source, caption, emitEvent)
+            return ingestTempFile(tempFile, originalName, declaredMime, source, caption, emitEvent, aiStyleName, aiOriginId)
         } finally {
             if (tempFile.exists()) tempFile.delete()
         }
@@ -84,7 +86,9 @@ class MediaRepository(private val context: Context) {
         declaredMime: String?,
         source: String,
         caption: String = "",
-        emitEvent: Boolean = true
+        emitEvent: Boolean = true,
+        aiStyleName: String = "",
+        aiOriginId: String = ""
     ): MediaItem? {
         val tempFile = File.createTempFile("upload_", ".tmp", context.cacheDir)
         try {
@@ -99,7 +103,7 @@ class MediaRepository(private val context: Context) {
                 }
                 if (total <= 0L) return null
             }
-            return ingestTempFile(tempFile, originalName, declaredMime, source, caption, emitEvent)
+            return ingestTempFile(tempFile, originalName, declaredMime, source, caption, emitEvent, aiStyleName, aiOriginId)
         } finally {
             if (tempFile.exists()) tempFile.delete()
         }
@@ -144,7 +148,9 @@ class MediaRepository(private val context: Context) {
         declaredMime: String?,
         source: String,
         caption: String,
-        emitEvent: Boolean
+        emitEvent: Boolean,
+        aiStyleName: String = "",
+        aiOriginId: String = ""
     ): MediaItem? {
         val header = ByteArray(64)
         val headerLen = tempFile.inputStream().use { it.read(header) }.coerceAtLeast(0)
@@ -184,7 +190,9 @@ class MediaRepository(private val context: Context) {
             takenAt = probe.takenAt,
             source = source,
             isFavorite = false,
-            caption = caption.trim().take(120)
+            caption = caption.trim().take(120),
+            aiStyleName = aiStyleName.trim().take(32),
+            aiOriginId = aiOriginId.trim()
         )
 
         generateThumbnail(item, destFile, File(thumbDir, "$id.jpg"))

@@ -456,7 +456,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:fontFamily="@font/jakarta_500"
-                                        android:text="扫码极速批量传图"
+                                        android:text="扫码传图 · 浏览保存"
                                         android:textColor="@color/text_primary"
                                         android:textSize="14sp" />
 
@@ -465,7 +465,7 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="2dp"
                                         android:fontFamily="@font/jakarta_400"
-                                        android:text="多选原图 / HEIC / 短视频无损直传，支持写配文与遥控相册"
+                                        android:text="原画质批量传图与短视频，家人也能随时下载保存到手机"
                                         android:textColor="@color/text_secondary"
                                         android:textSize="12sp" />
                                 </LinearLayout>
@@ -1028,14 +1028,14 @@
                         style="@style/TextEyebrow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="WIRELESS TRANSFER" />
+                        android:text="FAMILY GALLERY" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:fontFamily="@font/jakarta_600"
-                        android:text="iPhone 隔空传图"
+                        android:text="扫码传图与保存照片"
                         android:textColor="@color/text_primary"
                         android:textSize="20sp" />
                 </LinearLayout>
@@ -1088,7 +1088,7 @@
                 android:fontFamily="@font/jakarta_400"
                 android:lineSpacingExtra="5dp"
                 android:padding="14dp"
-                android:text="· 相机扫码打开网页：多选原图 / 视频，一键安装快捷指令\n· AirPrint 零配置：照片 → 分享 → 打印 → 选择「闺蜜机相册」"
+                android:text="· 相机扫码打开家庭画廊：批量传原图、一键保存照片到手机\n· 亲友隔空直传：iPhone 照片 → 分享 → 打印 → 选择「闺蜜机相册」"
                 android:textColor="@color/text_secondary"
                 android:textSize="12.5sp" />
         </LinearLayout>

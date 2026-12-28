@@ -69,12 +69,12 @@ data class AigcJob(
 }
 
 /**
- * Full-stack Aliyun Bailian Model Studio AIGC Engine for AquaLume:
- *  1. Art Restyle (`qwen-image-2.1-turbo`): synchronous I2I museum-grade stylization
- *  2. Living Photo (`wan2.6-i2v-flash` / `wan2.7-i2v`): 5s gentle moving wall-art video
- *  3. Reality-to-Art Morph (`qwen-image` + `wan2.7-i2v` first_frame + last_frame): 1-tap photo→painting morph video!
- *  4. Dual-Photo Time Morph (`wan2.7-i2v` first_frame + last_frame): smoothly connect any 2 memories
- *  5. Poetic Gallery Caption (`qwen3.5-flash`): instant literary Chinese caption for Gallery Mat / Polaroid
+ * Full-stack Aliyun Bailian Model Studio Flagship AIGC Engine for AquaLume:
+ *  1. Art Restyle (`qwen-image-3.0-pro`): 2K synchronous I2I museum-grade stylization with deep thinking
+ *  2. Living Photo (`wan3.0-video-prime` / `happywan-prime`): 1080P 30fps gentle moving wall-art video
+ *  3. Reality-to-Art Morph (`qwen-image-3.0-pro` + `wan3.0-video-prime` first_frame + last_frame): 1080P photo→painting morph!
+ *  4. Dual-Photo Time Morph (`wan3.0-video-prime` first_frame + last_frame): smoothly connect any 2 memories in 1080P
+ *  5. Poetic Gallery Caption (`qwen4-max`): flagship multimodal vision literary Chinese captioning
  *  6. Autonomous Daily Screensaver Curation: optional max-1/day automatic artistic refresh
  */
 class BailianAigcService(
@@ -176,7 +176,7 @@ class BailianAigcService(
                     urlStr = BailianPayloadBuilder.buildImageEditUrl(cfg.baseUrl),
                     apiKey = cfg.apiKey,
                     body = req.toString(),
-                    readTimeoutMs = 180_000
+                    readTimeoutMs = 240_000
                 )
                 val parsed = BailianPayloadBuilder.parseImageEditResponse(respText)
                 if (parsed.errorMessage != null) {
@@ -258,7 +258,7 @@ class BailianAigcService(
                     prompt = prompt,
                     imageDataUri = dataUri,
                     durationSec = 5,
-                    resolution = "720P"
+                    resolution = BailianPayloadBuilder.DEFAULT_VIDEO_RESOLUTION
                 )
                 val submitResp = httpPostJson(
                     urlStr = BailianPayloadBuilder.buildVideoSynthesisUrl(cfg.baseUrl),
@@ -270,7 +270,7 @@ class BailianAigcService(
                 val submitParsed = BailianPayloadBuilder.parseAsyncTaskResponse(submitResp)
                 val taskId = submitParsed.taskId ?: throw IllegalStateException(submitParsed.errorMessage ?: "视频任务提交失败")
 
-                val videoUrl = pollVideoTask(job.jobId, cfg, taskId, basePct = 22, maxPct = 86, label = "万相正在让照片苏醒")
+                val videoUrl = pollVideoTask(job.jobId, cfg, taskId, basePct = 22, maxPct = 86, label = "万相 3.0 正在渲染 1080P 动态壁画")
                 updateJob(job.jobId, 90, "动态壁画已生成，正在下载并投映大屏...")
                 val mp4Bytes = httpDownloadBytes(videoUrl)
                 val cap = srcItem.caption.ifBlank { "${mood.name} · 动态画境" }
@@ -344,7 +344,7 @@ class BailianAigcService(
                     urlStr = BailianPayloadBuilder.buildImageEditUrl(cfg.baseUrl),
                     apiKey = cfg.apiKey,
                     body = artReq.toString(),
-                    readTimeoutMs = 180_000
+                    readTimeoutMs = 240_000
                 )
                 val artParsed = BailianPayloadBuilder.parseImageEditResponse(artResp)
                 if (artParsed.errorMessage != null) throw IllegalStateException(artParsed.errorMessage)
@@ -374,8 +374,8 @@ class BailianAigcService(
                     aiOriginId = srcItem.id
                 )
 
-                // Stage 2: Submit Wanxiang 2.7 First+Last Frame Video Synthesis
-                updateJob(job.jobId, 34, "第 2/2 步：万相 2.7 正在合成首尾帧入画短片...")
+                // Stage 2: Submit Wanxiang 3.0 Prime First+Last Frame Video Synthesis (1080P)
+                updateJob(job.jobId, 34, "第 2/2 步：万相 3.0 正在合成 1080P 首尾帧入画短片...")
                 val morphPrompt = if (customWish.isBlank()) {
                     AigcStyleCatalog.REALITY_TO_ART_MORPH_PROMPT
                 } else {
@@ -387,7 +387,7 @@ class BailianAigcService(
                     firstFrameDataUri = firstFrameUri,
                     lastFrameDataUri = lastFrameUri,
                     durationSec = 5,
-                    resolution = "720P"
+                    resolution = BailianPayloadBuilder.DEFAULT_VIDEO_RESOLUTION
                 )
                 val submitResp = httpPostJson(
                     urlStr = BailianPayloadBuilder.buildVideoSynthesisUrl(cfg.baseUrl),
@@ -399,7 +399,7 @@ class BailianAigcService(
                 val submitParsed = BailianPayloadBuilder.parseAsyncTaskResponse(submitResp)
                 val taskId = submitParsed.taskId ?: throw IllegalStateException(submitParsed.errorMessage ?: "首尾帧视频任务提交失败")
 
-                val videoUrl = pollVideoTask(job.jobId, cfg, taskId, basePct = 40, maxPct = 88, label = "万相 2.7 正在渲染入画魔法")
+                val videoUrl = pollVideoTask(job.jobId, cfg, taskId, basePct = 40, maxPct = 88, label = "万相 3.0 正在渲染 1080P 入画魔法")
                 updateJob(job.jobId, 92, "入画短片已完成，正在保存并投映大屏...")
                 val mp4Bytes = httpDownloadBytes(videoUrl)
                 val cap = srcItem.caption.ifBlank { "现实入画 · ${style.name}" }
@@ -455,7 +455,7 @@ class BailianAigcService(
                 styleId = "dual_morph",
                 styleName = "时光穿梭",
                 progressPct = 10,
-                stageText = "正在编码首尾帧并提交万相 2.7 任务..."
+                stageText = "正在编码首尾帧并提交万相 3.0 旗舰任务..."
             )
         )
 
@@ -476,7 +476,7 @@ class BailianAigcService(
                     firstFrameDataUri = uri1,
                     lastFrameDataUri = uri2,
                     durationSec = 5,
-                    resolution = "720P"
+                    resolution = BailianPayloadBuilder.DEFAULT_VIDEO_RESOLUTION
                 )
                 val submitResp = httpPostJson(
                     urlStr = BailianPayloadBuilder.buildVideoSynthesisUrl(cfg.baseUrl),
@@ -488,7 +488,7 @@ class BailianAigcService(
                 val submitParsed = BailianPayloadBuilder.parseAsyncTaskResponse(submitResp)
                 val taskId = submitParsed.taskId ?: throw IllegalStateException(submitParsed.errorMessage ?: "任务提交失败")
 
-                val videoUrl = pollVideoTask(job.jobId, cfg, taskId, basePct = 24, maxPct = 88, label = "万相 2.7 正在编织时光穿梭画面")
+                val videoUrl = pollVideoTask(job.jobId, cfg, taskId, basePct = 24, maxPct = 88, label = "万相 3.0 正在编织 1080P 时光穿梭画面")
                 updateJob(job.jobId, 92, "时光短片已生成，正在下载上墙...")
                 val mp4Bytes = httpDownloadBytes(videoUrl)
                 val cap = p1.first.caption.ifBlank { "时光流转 · 家庭记忆" }
@@ -597,7 +597,7 @@ class BailianAigcService(
                     urlStr = BailianPayloadBuilder.buildImageEditUrl(cfg.baseUrl),
                     apiKey = cfg.apiKey,
                     body = req.toString(),
-                    readTimeoutMs = 180_000
+                    readTimeoutMs = 240_000
                 )
                 val parsed = BailianPayloadBuilder.parseImageEditResponse(resp)
                 if (parsed.errorMessage != null) throw IllegalStateException(parsed.errorMessage)
@@ -654,7 +654,7 @@ class BailianAigcService(
         label: String
     ): String {
         val statusUrl = BailianPayloadBuilder.buildTaskStatusUrl(cfg.baseUrl, taskId)
-        val maxAttempts = 60 // up to ~6 minutes
+        val maxAttempts = 70 // up to ~7 minutes for 1080P flagship rendering
         for (attempt in 1..maxAttempts) {
             val pct = (basePct + ((maxPct - basePct) * attempt / 24)).coerceAtMost(maxPct)
             updateJob(jobId, pct, "$label（预计 1-2 分钟）...")

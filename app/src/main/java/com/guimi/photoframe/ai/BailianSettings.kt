@@ -49,34 +49,66 @@ data class BailianConfigData(
 
 class BailianSettings(context: Context) {
 
+    companion object {
+        private const val FLAGSHIP_TIER_VERSION = 2
+    }
+
     private val prefs = context.applicationContext.getSharedPreferences("aqualume_bailian_ai", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(load())
     val state: StateFlow<BailianConfigData> = _state.asStateFlow()
 
     val current: BailianConfigData get() = _state.value
 
-    private fun load(): BailianConfigData = BailianConfigData(
-        apiKey = prefs.getString("apiKey", "").orEmpty(),
-        baseUrl = BailianPayloadBuilder.normalizeBaseUrl(
-            prefs.getString("baseUrl", BailianPayloadBuilder.DEFAULT_BASE_URL).orEmpty()
-        ),
-        imageModel = prefs.getString("imageModel", BailianPayloadBuilder.DEFAULT_IMAGE_MODEL)
-            ?.ifBlank { BailianPayloadBuilder.DEFAULT_IMAGE_MODEL }
-            ?: BailianPayloadBuilder.DEFAULT_IMAGE_MODEL,
-        videoModel = prefs.getString("videoModel", BailianPayloadBuilder.DEFAULT_LIVING_VIDEO_MODEL)
-            ?.ifBlank { BailianPayloadBuilder.DEFAULT_LIVING_VIDEO_MODEL }
-            ?: BailianPayloadBuilder.DEFAULT_LIVING_VIDEO_MODEL,
-        morphModel = prefs.getString("morphModel", BailianPayloadBuilder.DEFAULT_MORPH_VIDEO_MODEL)
-            ?.ifBlank { BailianPayloadBuilder.DEFAULT_MORPH_VIDEO_MODEL }
-            ?: BailianPayloadBuilder.DEFAULT_MORPH_VIDEO_MODEL,
-        visionModel = prefs.getString("visionModel", BailianPayloadBuilder.DEFAULT_VISION_MODEL)
-            ?.ifBlank { BailianPayloadBuilder.DEFAULT_VISION_MODEL }
-            ?: BailianPayloadBuilder.DEFAULT_VISION_MODEL,
-        autoDailyScreensaverAi = prefs.getBoolean("autoDailyScreensaverAi", false),
-        autoDailyStyleId = prefs.getString("autoDailyStyleId", "ROTATE").orEmpty().ifBlank { "ROTATE" },
-        lastDailyAiDate = prefs.getString("lastDailyAiDate", "").orEmpty(),
-        totalGeneratedCount = prefs.getInt("totalGeneratedCount", 0)
-    )
+    private fun load(): BailianConfigData {
+        val tierVer = prefs.getInt("modelTierVersion", 1)
+        val upgradeLegacyDefaults = tierVer < FLAGSHIP_TIER_VERSION
+
+        val savedImg = prefs.getString("imageModel", BailianPayloadBuilder.DEFAULT_IMAGE_MODEL).orEmpty()
+        val savedVid = prefs.getString("videoModel", BailianPayloadBuilder.DEFAULT_LIVING_VIDEO_MODEL).orEmpty()
+        val savedMorph = prefs.getString("morphModel", BailianPayloadBuilder.DEFAULT_MORPH_VIDEO_MODEL).orEmpty()
+        val savedVis = prefs.getString("visionModel", BailianPayloadBuilder.DEFAULT_VISION_MODEL).orEmpty()
+
+        val imageModel = if (upgradeLegacyDefaults && savedImg in setOf("", "qwen-image-2.1-turbo", "qwen-image-2.1-pro", "qwen-image-2.0")) {
+            BailianPayloadBuilder.DEFAULT_IMAGE_MODEL
+        } else savedImg.ifBlank { BailianPayloadBuilder.DEFAULT_IMAGE_MODEL }
+
+        val videoModel = if (upgradeLegacyDefaults && savedVid in setOf("", "wan2.6-i2v-flash", "wan2.2-i2v-flash", "wan2.7-i2v")) {
+            BailianPayloadBuilder.DEFAULT_LIVING_VIDEO_MODEL
+        } else savedVid.ifBlank { BailianPayloadBuilder.DEFAULT_LIVING_VIDEO_MODEL }
+
+        val morphModel = if (upgradeLegacyDefaults && savedMorph in setOf("", "wan2.7-i2v", "wan2.6-i2v-flash")) {
+            BailianPayloadBuilder.DEFAULT_MORPH_VIDEO_MODEL
+        } else savedMorph.ifBlank { BailianPayloadBuilder.DEFAULT_MORPH_VIDEO_MODEL }
+
+        val visionModel = if (upgradeLegacyDefaults && savedVis in setOf("", "qwen3.5-flash", "qwen3-vl-plus")) {
+            BailianPayloadBuilder.DEFAULT_VISION_MODEL
+        } else savedVis.ifBlank { BailianPayloadBuilder.DEFAULT_VISION_MODEL }
+
+        if (upgradeLegacyDefaults) {
+            prefs.edit()
+                .putInt("modelTierVersion", FLAGSHIP_TIER_VERSION)
+                .putString("imageModel", imageModel)
+                .putString("videoModel", videoModel)
+                .putString("morphModel", morphModel)
+                .putString("visionModel", visionModel)
+                .apply()
+        }
+
+        return BailianConfigData(
+            apiKey = prefs.getString("apiKey", "").orEmpty(),
+            baseUrl = BailianPayloadBuilder.normalizeBaseUrl(
+                prefs.getString("baseUrl", BailianPayloadBuilder.DEFAULT_BASE_URL).orEmpty()
+            ),
+            imageModel = imageModel,
+            videoModel = videoModel,
+            morphModel = morphModel,
+            visionModel = visionModel,
+            autoDailyScreensaverAi = prefs.getBoolean("autoDailyScreensaverAi", false),
+            autoDailyStyleId = prefs.getString("autoDailyStyleId", "ROTATE").orEmpty().ifBlank { "ROTATE" },
+            lastDailyAiDate = prefs.getString("lastDailyAiDate", "").orEmpty(),
+            totalGeneratedCount = prefs.getInt("totalGeneratedCount", 0)
+        )
+    }
 
     @Synchronized
     fun update(transform: (BailianConfigData) -> BailianConfigData): BailianConfigData {
@@ -91,6 +123,7 @@ class BailianSettings(context: Context) {
             )
         }
         prefs.edit()
+            .putInt("modelTierVersion", FLAGSHIP_TIER_VERSION)
             .putString("apiKey", next.apiKey)
             .putString("baseUrl", next.baseUrl)
             .putString("imageModel", next.imageModel)

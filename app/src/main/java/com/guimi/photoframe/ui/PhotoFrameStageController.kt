@@ -1250,8 +1250,8 @@ class PhotoFrameStageController(
                     showBanner(err ?: "百炼画师正在创作「${style.name}」...")
                 }
                 addDrawerChips(
-                    "动态壁画 & 首尾帧入画",
-                    listOf("魔法微动 (5秒)" to false, "现实入画 · 莫奈油画" to false, "现实入画 · 宫崎骏" to false)
+                    "1080P 动态壁画 & 首尾帧入画",
+                    listOf("万相 3.0 魔法微动" to false, "现实入画 · 莫奈油画" to false, "现实入画 · 宫崎骏" to false)
                 ) { idx ->
                     val (_, err) = when (idx) {
                         0 -> app.aigcService.startLivingPhotoJob(activePhoto.id, "gentle_breeze", trigger = "4k_drawer")
@@ -1259,12 +1259,12 @@ class PhotoFrameStageController(
                         else -> app.aigcService.startRealityToArtMorphJob(activePhoto.id, "ghibli_summer", trigger = "4k_drawer")
                     }
                     closeSettingsDrawer()
-                    showBanner(err ?: "通义万相正在渲染动态画境...")
+                    showBanner(err ?: "通义万相 3.0 正在渲染 1080P 动态画境...")
                 }
             }
             addDrawerToggleRow(
                 title = "屏保每日自动焕新一张画境",
-                subtitle = "进入待机屏保时每日最多绘 1 张（约 ¥0.10/天）",
+                subtitle = "Qwen-Image 3.0 Pro 2K 重绘 + Qwen4-Max 配文，每日限 1 张",
                 checked = aiCfg.autoDailyScreensaverAi
             ) { next ->
                 app.bailianSettings.update { it.copy(autoDailyScreensaverAi = next) }

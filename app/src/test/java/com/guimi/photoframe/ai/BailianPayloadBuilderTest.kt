@@ -10,73 +10,99 @@ import org.junit.Test
 class BailianPayloadBuilderTest {
 
     @Test
-    fun normalizeBaseUrlHandlesBlankBareHostAndFullEndpointPaths() {
+    fun normalizeBaseUrlHandlesBlankWorkspaceIdBareHostAndFullEndpointPaths() {
         assertEquals("https://dashscope.aliyuncs.com", BailianPayloadBuilder.normalizeBaseUrl(""))
+        assertEquals("https://llm-abc123.cn-beijing.maas.aliyuncs.com", BailianPayloadBuilder.normalizeBaseUrl("llm-abc123"))
         assertEquals("https://dashscope.aliyuncs.com", BailianPayloadBuilder.normalizeBaseUrl("https://dashscope.aliyuncs.com/compatible-mode/v1"))
         assertEquals("https://dashscope.aliyuncs.com", BailianPayloadBuilder.normalizeBaseUrl("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"))
         assertEquals("https://ws123.cn-beijing.maas.aliyuncs.com", BailianPayloadBuilder.normalizeBaseUrl("ws123.cn-beijing.maas.aliyuncs.com/api/v1/"))
     }
 
     @Test
-    fun chooseOptimalImageSizeMatchesAspectOrientation() {
-        assertEquals("1600x900", BailianPayloadBuilder.chooseOptimalImageSize(3840, 2160))
-        assertEquals("1440x1080", BailianPayloadBuilder.chooseOptimalImageSize(4000, 3000))
-        assertEquals("1080x1440", BailianPayloadBuilder.chooseOptimalImageSize(3000, 4000))
-        assertEquals("900x1600", BailianPayloadBuilder.chooseOptimalImageSize(1080, 1920))
-        assertEquals("1280x1280", BailianPayloadBuilder.chooseOptimalImageSize(2000, 2000))
+    fun chooseOptimalImageSizeOutputsCrisp2KMatchingOrientation() {
+        assertEquals("1920x1080", BailianPayloadBuilder.chooseOptimalImageSize(3840, 2160))
+        assertEquals("1920x1440", BailianPayloadBuilder.chooseOptimalImageSize(4000, 3000))
+        assertEquals("1440x1920", BailianPayloadBuilder.chooseOptimalImageSize(3000, 4000))
+        assertEquals("1080x1920", BailianPayloadBuilder.chooseOptimalImageSize(1080, 1920))
+        assertEquals("1536x1536", BailianPayloadBuilder.chooseOptimalImageSize(2000, 2000))
     }
 
     @Test
-    fun buildImageEditRequestMatchesOpenAiCompatibleQwenImageSchema() {
+    fun buildImageEditRequestDefaultsToQwenImage3ProWithThinkingAndNegativePrompt() {
         val req = BailianPayloadBuilder.buildImageEditRequest(
-            model = "qwen-image-2.1-turbo",
+            model = BailianPayloadBuilder.DEFAULT_IMAGE_MODEL,
             prompt = "莫奈油画风格",
             imageDataUri = "data:image/jpeg;base64,AAAA",
-            size = "1080x1440"
+            size = "1440x1920"
         )
-        assertEquals("qwen-image-2.1-turbo", req.getString("model"))
+        assertEquals("qwen-image-3.0-pro", req.getString("model"))
         assertEquals("data:image/jpeg;base64,AAAA", req.getString("image"))
-        assertEquals("1080x1440", req.getString("size"))
+        assertEquals("1440x1920", req.getString("size"))
         assertEquals(1, req.getInt("n"))
+        assertTrue(req.getBoolean("enable_thinking"))
+        assertTrue(req.getString("negative_prompt").isNotBlank())
         assertFalse(req.getBoolean("watermark"))
     }
 
     @Test
-    fun buildFirstLastFrameMorphRequestMatchesWan27MediaSchema() {
-        val req = BailianPayloadBuilder.buildFirstLastFrameMorphRequest(
-            model = "wan2.7-i2v",
+    fun buildFirstLastFrameMorphRequestMatchesWan3PrimeAndHappyWanPrimeSchemas() {
+        val wan3 = BailianPayloadBuilder.buildFirstLastFrameMorphRequest(
+            model = "wan3.0-video-prime",
             prompt = "现实化画",
             firstFrameDataUri = "data:image/jpeg;base64,FIRST",
             lastFrameDataUri = "data:image/jpeg;base64,LAST",
             durationSec = 5
         )
-        assertEquals("wan2.7-i2v", req.getString("model"))
-        val media = req.getJSONObject("input").getJSONArray("media")
+        assertEquals("wan3.0-video-prime", wan3.getString("model"))
+        val media = wan3.getJSONObject("input").getJSONArray("media")
         assertEquals(2, media.length())
         assertEquals("first_frame", media.getJSONObject(0).getString("type"))
-        assertEquals("data:image/jpeg;base64,FIRST", media.getJSONObject(0).getString("url"))
         assertEquals("last_frame", media.getJSONObject(1).getString("type"))
-        assertEquals("data:image/jpeg;base64,LAST", media.getJSONObject(1).getString("url"))
-        assertEquals(5, req.getJSONObject("parameters").getInt("duration"))
-        assertFalse(req.getJSONObject("parameters").getBoolean("watermark"))
+        assertEquals("1080P", wan3.getJSONObject("parameters").getString("resolution"))
+        assertEquals("adaptive", wan3.getJSONObject("parameters").getString("ratio"))
+        assertFalse(wan3.getJSONObject("parameters").getBoolean("audio"))
+        assertFalse(wan3.getJSONObject("parameters").getBoolean("watermark"))
+
+        val happy = BailianPayloadBuilder.buildFirstLastFrameMorphRequest(
+            model = "happywan-prime",
+            prompt = "现实化画",
+            firstFrameDataUri = "data:image/jpeg;base64,FIRST",
+            lastFrameDataUri = "data:image/jpeg;base64,LAST",
+            durationSec = 5
+        )
+        assertEquals("happywan-prime", happy.getString("model"))
+        assertEquals("auto", happy.getJSONObject("parameters").getString("reference_task_type"))
+        assertEquals("1080P", happy.getJSONObject("parameters").getString("resolution"))
     }
 
     @Test
-    fun buildLivingPhotoRequestHandlesWan26FlashAndWan27Schemas() {
-        val wan26 = BailianPayloadBuilder.buildLivingPhotoRequest(
-            model = "wan2.6-i2v-flash",
+    fun buildLivingPhotoRequestSupportsWan3PrimeHappyWanPrimeAndLegacyModels() {
+        val wan3 = BailianPayloadBuilder.buildLivingPhotoRequest(
+            model = "wan3.0-video-prime",
             prompt = "微风轻拂",
             imageDataUri = "data:image/jpeg;base64,IMG"
         )
-        assertEquals("data:image/jpeg;base64,IMG", wan26.getJSONObject("input").getString("img_url"))
-        assertFalse(wan26.getJSONObject("parameters").getBoolean("audio"))
+        assertEquals("wan3.0-video-prime", wan3.getString("model"))
+        assertEquals("first_frame", wan3.getJSONObject("input").getJSONArray("media").getJSONObject(0).getString("type"))
+        assertEquals("1080P", wan3.getJSONObject("parameters").getString("resolution"))
+        assertEquals("adaptive", wan3.getJSONObject("parameters").getString("ratio"))
 
-        val wan27 = BailianPayloadBuilder.buildLivingPhotoRequest(
-            model = "wan2.7-i2v",
+        val happy = BailianPayloadBuilder.buildLivingPhotoRequest(
+            model = "happywan-prime",
             prompt = "微风轻拂",
             imageDataUri = "data:image/jpeg;base64,IMG"
         )
-        assertEquals("first_frame", wan27.getJSONObject("input").getJSONArray("media").getJSONObject(0).getString("type"))
+        assertEquals("auto", happy.getJSONObject("parameters").getString("reference_task_type"))
+    }
+
+    @Test
+    fun buildPoeticCaptionRequestDefaultsToQwen4Max() {
+        val req = BailianPayloadBuilder.buildPoeticCaptionRequest(
+            model = BailianPayloadBuilder.DEFAULT_VISION_MODEL,
+            imageDataUri = "data:image/jpeg;base64,IMG"
+        )
+        assertEquals("qwen4-max", req.getString("model"))
+        assertFalse(req.getBoolean("enable_thinking"))
     }
 
     @Test

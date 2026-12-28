@@ -5,30 +5,37 @@ import org.json.JSONObject
 
 /**
  * Pure, JVM-testable Aliyun Bailian (Model Studio / DashScope) HTTP payload builders
- * and response parsers aligned strictly with official Bailian API references:
+ * and response parsers aligned strictly with the latest 2026 flagship Bailian API specs:
  *
- *  - Image Editing (I2I):  POST {baseUrl}/compatible-mode/v1/images/generations (`qwen-image-2.1-turbo`)
- *  - Living Photo (I2V):   POST {baseUrl}/api/v1/services/aigc/video-generation/video-synthesis (`wan2.6-i2v-flash` / `wan2.7-i2v`)
- *  - First+Last Morph:     POST {baseUrl}/api/v1/services/aigc/video-generation/video-synthesis (`wan2.7-i2v`, `media: [first_frame, last_frame]`)
- *  - Async Task Polling:   GET  {baseUrl}/api/v1/tasks/{task_id}
- *  - Poetic Vision Caption:POST {baseUrl}/compatible-mode/v1/chat/completions (`qwen3.5-flash`)
+ *  - Image Editing (I2I, 2K):  POST {baseUrl}/compatible-mode/v1/images/generations (`qwen-image-3.0-pro`)
+ *  - Living Photo (I2V, 1080P):POST {baseUrl}/api/v1/services/aigc/video-generation/video-synthesis (`wan3.0-video-prime` / `happywan-prime`)
+ *  - First+Last Morph (1080P): POST {baseUrl}/api/v1/services/aigc/video-generation/video-synthesis (`wan3.0-video-prime` / `happywan-prime`)
+ *  - Async Task Polling:       GET  {baseUrl}/api/v1/tasks/{task_id}
+ *  - Poetic Vision Caption:    POST {baseUrl}/compatible-mode/v1/chat/completions (`qwen4-max`)
  */
 object BailianPayloadBuilder {
 
     const val DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com"
-    const val DEFAULT_IMAGE_MODEL = "qwen-image-2.1-turbo"
-    const val DEFAULT_LIVING_VIDEO_MODEL = "wan2.6-i2v-flash"
-    const val DEFAULT_MORPH_VIDEO_MODEL = "wan2.7-i2v"
-    const val DEFAULT_VISION_MODEL = "qwen3.5-flash"
+    const val DEFAULT_IMAGE_MODEL = "qwen-image-3.0-pro"
+    const val DEFAULT_LIVING_VIDEO_MODEL = "wan3.0-video-prime"
+    const val DEFAULT_MORPH_VIDEO_MODEL = "wan3.0-video-prime"
+    const val DEFAULT_VISION_MODEL = "qwen4-max"
+    const val DEFAULT_VIDEO_RESOLUTION = "1080P"
+
+    private const val DEFAULT_NEGATIVE_PROMPT =
+        "低分辨率、模糊、畸变、变形人脸、五官错位、多余手指、水印、文字、签名、黑边、杂乱伪影"
 
     fun normalizeBaseUrl(raw: String?): String {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isBlank()) return DEFAULT_BASE_URL
+        // Support pasting a bare Bailian Workspace ID (e.g. `llm-xxxxx`) -> Beijing Maas exclusive endpoint
+        if (!trimmed.contains('.') && !trimmed.contains('/') && trimmed.matches(Regex("^[a-zA-Z0-9_-]{4,64}$"))) {
+            return "https://$trimmed.cn-beijing.maas.aliyuncs.com"
+        }
         var url = trimmed
         if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
             url = "https://$url"
         }
-        // Strip common trailing path fragments if user accidentally pasted a full endpoint URL
         val suffixes = listOf(
             "/compatible-mode/v1/chat/completions",
             "/compatible-mode/v1/images/generations",
@@ -46,18 +53,18 @@ object BailianPayloadBuilder {
     }
 
     /**
-     * Picks an optimal `WxH` resolution for `qwen-image-2.1-turbo` / `3.0` (OpenAI-compatible
-     * `x` delimiter, total pixels safely inside 512x512..2048x2048) preserving orientation.
+     * Picks crisp 2K `WxH` resolution for `qwen-image-3.0-pro` (OpenAI-compatible `x` delimiter,
+     * total pixels within 512x512..2048x2048) matching a 32-inch 4K living-room display.
      */
     fun chooseOptimalImageSize(width: Int, height: Int): String {
-        if (width <= 0 || height <= 0) return "1280x1280"
+        if (width <= 0 || height <= 0) return "1536x1536"
         val ratio = width.toDouble() / height.toDouble()
         return when {
-            ratio >= 1.55 -> "1600x900"
-            ratio >= 1.15 -> "1440x1080"
-            ratio <= 0.65 -> "900x1600"
-            ratio <= 0.87 -> "1080x1440"
-            else -> "1280x1280"
+            ratio >= 1.55 -> "1920x1080"
+            ratio >= 1.15 -> "1920x1440"
+            ratio <= 0.65 -> "1080x1920"
+            ratio <= 0.87 -> "1440x1920"
+            else -> "1536x1536"
         }
     }
 
@@ -77,22 +84,30 @@ object BailianPayloadBuilder {
         "${normalizeBaseUrl(baseUrl)}/compatible-mode/v1/models"
 
     /**
-     * Builds OpenAI-compatible synchronous Image-to-Image request for Qwen-Image 2.1 / 3.0.
-     * Supports direct `data:image/jpeg;base64,...` input so zero external OSS setup is needed.
+     * Builds OpenAI-compatible synchronous Image-to-Image request for Qwen-Image 3.0 Pro (default)
+     * and sibling Qwen-Image models. Uses direct `data:image/jpeg;base64,...` so zero OSS is required.
      */
     fun buildImageEditRequest(
         model: String,
         prompt: String,
         imageDataUri: String,
         size: String
-    ): JSONObject = JSONObject().apply {
-        put("model", model.ifBlank { DEFAULT_IMAGE_MODEL })
-        put("prompt", prompt)
-        put("image", imageDataUri)
-        put("size", size)
-        put("n", 1)
-        put("prompt_extend", true)
-        put("watermark", false)
+    ): JSONObject {
+        val m = model.ifBlank { DEFAULT_IMAGE_MODEL }
+        return JSONObject().apply {
+            put("model", m)
+            put("prompt", prompt)
+            put("image", imageDataUri)
+            put("size", size)
+            put("n", 1)
+            put("prompt_extend", true)
+            put("prompt_extend_mode", "direct")
+            put("watermark", false)
+            if (m.startsWith("qwen-image-3", ignoreCase = true)) {
+                put("enable_thinking", true)
+                put("negative_prompt", DEFAULT_NEGATIVE_PROMPT)
+            }
+        }
     }
 
     data class ImageEditResult(
@@ -126,53 +141,88 @@ object BailianPayloadBuilder {
     }
 
     /**
-     * Builds async Image-to-Video request for single-photo Living Photo.
-     * Automatically matches the schema of either `wan2.7-i2v` (new `input.media[]` format)
-     * or `wan2.6-i2v-flash` / `wan2.2-i2v-flash` (`input.img_url` format).
+     * Builds async Image-to-Video request for single-photo Living Photo at 1080P.
+     * Supports flagship `wan3.0-video-prime` / `wan3.0-video`, `happywan-prime` / `happywan`,
+     * and legacy `wan2.7-i2v` / `wan2.6-i2v-flash`.
      */
     fun buildLivingPhotoRequest(
         model: String,
         prompt: String,
         imageDataUri: String,
         durationSec: Int = 5,
-        resolution: String = "720P"
+        resolution: String = DEFAULT_VIDEO_RESOLUTION
     ): JSONObject {
         val m = model.ifBlank { DEFAULT_LIVING_VIDEO_MODEL }
-        val dur = durationSec.coerceIn(3, 10)
+        val dur = durationSec.coerceIn(3, 15)
         return JSONObject().apply {
             put("model", m)
-            if (m.startsWith("wan2.7", ignoreCase = true)) {
-                put("input", JSONObject().apply {
-                    put("prompt", prompt)
-                    put("media", JSONArray().apply {
-                        put(JSONObject().put("type", "first_frame").put("url", imageDataUri))
+            when {
+                m.startsWith("happywan", ignoreCase = true) -> {
+                    put("input", JSONObject().apply {
+                        put("prompt", prompt)
+                        put("media", JSONArray().apply {
+                            put(JSONObject().put("type", "first_frame").put("url", imageDataUri))
+                        })
                     })
-                })
-                put("parameters", JSONObject().apply {
-                    put("resolution", resolution)
-                    put("duration", dur)
-                    put("prompt_extend", true)
-                    put("watermark", false)
-                })
-            } else {
-                put("input", JSONObject().apply {
-                    put("prompt", prompt)
-                    put("img_url", imageDataUri)
-                })
-                put("parameters", JSONObject().apply {
-                    put("resolution", resolution)
-                    put("duration", dur)
-                    put("audio", false)
-                    put("prompt_extend", true)
-                    put("watermark", false)
-                })
+                    put("parameters", JSONObject().apply {
+                        put("reference_task_type", "auto")
+                        put("resolution", resolution)
+                        put("ratio", "adaptive")
+                        put("duration", dur)
+                        put("audio", false)
+                        put("watermark", false)
+                    })
+                }
+                m.startsWith("wan3", ignoreCase = true) -> {
+                    put("input", JSONObject().apply {
+                        put("prompt", prompt)
+                        put("media", JSONArray().apply {
+                            put(JSONObject().put("type", "first_frame").put("url", imageDataUri))
+                        })
+                    })
+                    put("parameters", JSONObject().apply {
+                        put("resolution", resolution)
+                        put("ratio", "adaptive")
+                        put("duration", dur)
+                        put("audio", false)
+                        put("prompt_extend", true)
+                        put("watermark", false)
+                    })
+                }
+                m.startsWith("wan2.7", ignoreCase = true) -> {
+                    put("input", JSONObject().apply {
+                        put("prompt", prompt)
+                        put("media", JSONArray().apply {
+                            put(JSONObject().put("type", "first_frame").put("url", imageDataUri))
+                        })
+                    })
+                    put("parameters", JSONObject().apply {
+                        put("resolution", resolution)
+                        put("duration", dur)
+                        put("prompt_extend", true)
+                        put("watermark", false)
+                    })
+                }
+                else -> {
+                    put("input", JSONObject().apply {
+                        put("prompt", prompt)
+                        put("img_url", imageDataUri)
+                    })
+                    put("parameters", JSONObject().apply {
+                        put("resolution", resolution)
+                        put("duration", dur)
+                        put("audio", false)
+                        put("prompt_extend", true)
+                        put("watermark", false)
+                    })
+                }
             }
         }
     }
 
     /**
-     * Builds async First-Frame + Last-Frame Image-to-Video request using Tongyi Wanxiang 2.7
-     * (`wan2.7-i2v`), smoothly morphing from `firstFrameDataUri` to `lastFrameDataUri`.
+     * Builds async First-Frame + Last-Frame Image-to-Video request using flagship
+     * `wan3.0-video-prime` (or `happywan-prime` / `wan2.7-i2v`) at 1080P.
      */
     fun buildFirstLastFrameMorphRequest(
         model: String = DEFAULT_MORPH_VIDEO_MODEL,
@@ -180,22 +230,36 @@ object BailianPayloadBuilder {
         firstFrameDataUri: String,
         lastFrameDataUri: String,
         durationSec: Int = 5,
-        resolution: String = "720P"
-    ): JSONObject = JSONObject().apply {
-        put("model", model.ifBlank { DEFAULT_MORPH_VIDEO_MODEL })
-        put("input", JSONObject().apply {
-            put("prompt", prompt)
-            put("media", JSONArray().apply {
-                put(JSONObject().put("type", "first_frame").put("url", firstFrameDataUri))
-                put(JSONObject().put("type", "last_frame").put("url", lastFrameDataUri))
+        resolution: String = DEFAULT_VIDEO_RESOLUTION
+    ): JSONObject {
+        val m = model.ifBlank { DEFAULT_MORPH_VIDEO_MODEL }
+        val dur = durationSec.coerceIn(3, 15)
+        return JSONObject().apply {
+            put("model", m)
+            put("input", JSONObject().apply {
+                put("prompt", prompt)
+                put("media", JSONArray().apply {
+                    put(JSONObject().put("type", "first_frame").put("url", firstFrameDataUri))
+                    put(JSONObject().put("type", "last_frame").put("url", lastFrameDataUri))
+                })
             })
-        })
-        put("parameters", JSONObject().apply {
-            put("resolution", resolution)
-            put("duration", durationSec.coerceIn(3, 10))
-            put("prompt_extend", true)
-            put("watermark", false)
-        })
+            put("parameters", JSONObject().apply {
+                if (m.startsWith("happywan", ignoreCase = true)) {
+                    put("reference_task_type", "auto")
+                    put("ratio", "adaptive")
+                    put("audio", false)
+                } else if (m.startsWith("wan3", ignoreCase = true)) {
+                    put("ratio", "adaptive")
+                    put("audio", false)
+                    put("prompt_extend", true)
+                } else {
+                    put("prompt_extend", true)
+                }
+                put("resolution", resolution)
+                put("duration", dur)
+                put("watermark", false)
+            })
+        }
     }
 
     data class AsyncTaskStatus(
@@ -226,7 +290,8 @@ object BailianPayloadBuilder {
     }
 
     /**
-     * Builds fast OpenAI-compatible Vision Chat request for poetic Chinese gallery captions.
+     * Builds OpenAI-compatible Multimodal Vision Chat request on flagship `qwen4-max`
+     * for poetic Chinese gallery captions.
      */
     fun buildPoeticCaptionRequest(
         model: String = DEFAULT_VISION_MODEL,

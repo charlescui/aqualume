@@ -1,11 +1,16 @@
 {
-  "name": "水漾时光 · 闺蜜机电子相册",
-  "short_name": "闺蜜机相册",
+  "name": "AquaLume · 水漾时光",
+  "short_name": "水漾相册",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#071316",
+  "background_color": "#0A0C0E",
   "theme_color": "#85CED1",
   "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "/icon.svg",
       "sizes": "any",

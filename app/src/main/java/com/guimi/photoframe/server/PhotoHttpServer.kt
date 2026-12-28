@@ -131,6 +131,14 @@ class PhotoHttpServer(
                 isGetOrHead && path == "/apple-touch-icon.png" -> {
                     serveAsset(output, "web/apple-touch-icon.png", "image/png", headOnly)
                 }
+                isGetOrHead && path.startsWith("/fonts/") && path.endsWith(".woff2") -> {
+                    val fontFile = path.removePrefix("/fonts/").substringAfterLast('/')
+                    if (fontFile.matches(Regex("^[a-z0-9_]+\\.woff2$"))) {
+                        serveAsset(output, "web/fonts/$fontFile", "font/woff2", headOnly, "public, max-age=2592000")
+                    } else {
+                        sendJson(output, 404, JSONObject().put("error", "Not Found"))
+                    }
+                }
                 isGetOrHead && path == "/api/status" -> {
                     handleStatus(output)
                 }
@@ -613,13 +621,19 @@ class PhotoHttpServer(
         return baos.toByteArray()
     }
 
-    private fun serveAsset(output: OutputStream, assetPath: String, contentType: String, headOnly: Boolean = false) {
+    private fun serveAsset(
+        output: OutputStream,
+        assetPath: String,
+        contentType: String,
+        headOnly: Boolean = false,
+        cacheControl: String = "no-cache"
+    ) {
         val bytes = context.assets.open(assetPath).use { it.readBytes() }
         val header = buildString {
             append("HTTP/1.1 200 OK\r\n")
             append("Content-Type: $contentType\r\n")
             append("Content-Length: ${bytes.size}\r\n")
-            append("Cache-Control: no-cache\r\n")
+            append("Cache-Control: $cacheControl\r\n")
             append("Connection: close\r\n\r\n")
         }
         output.write(header.toByteArray(Charsets.US_ASCII))

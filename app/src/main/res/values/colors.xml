@@ -1,24 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pantone 14-4812 TCX Aqua Splash / 水漾蓝 Official Palette -->
+    <!-- ====================================================================== -->
+    <!-- AquaLume Architectural Editorial Color System                          -->
+    <!-- 85% Refined Neutrals · 10% Tonal Mist · 5% Pantone 14-4812 Aqua Splash -->
+    <!-- ====================================================================== -->
+
+    <!-- 5% Signature Accent: PANTONE 14-4812 TCX Aqua Splash / 水漾蓝 -->
     <color name="aqua_primary">#85CED1</color>
-    <color name="aqua_light">#B5E6E8</color>
-    <color name="aqua_deep">#3D9499</color>
-    <color name="aqua_dark">#1D5B62</color>
-    <color name="aqua_glow">#4D85CED1</color>
-    <color name="aqua_soft_fill">#2485CED1</color>
-    <color name="aqua_border">#4885CED1</color>
+    <color name="aqua_light">#B8E5E7</color>
+    <color name="aqua_deep">#398E94</color>
+    <color name="aqua_on_primary">#08171A</color>
 
-    <!-- Gallery Surface Tokens -->
-    <color name="canvas_obsidian">#071316</color>
-    <color name="glass_surface">#CC0B1C21</color>
-    <color name="glass_surface_strong">#E60D2127</color>
-    <color name="gallery_mat_light">#F2F8F8</color>
-    <color name="polaroid_paper">#FAFDFD</color>
+    <!-- 10% Tonal Sea-Glass Mist (Reserved strictly for active selections & subtle glow) -->
+    <color name="aqua_wash">#1885CED1</color>
+    <color name="aqua_wash_strong">#2985CED1</color>
+    <color name="aqua_hairline">#4D85CED1</color>
 
-    <!-- Typography -->
-    <color name="text_primary">#F4FAFB</color>
-    <color name="text_secondary">#B8D4D6</color>
-    <color name="text_muted">#7FA3A6</color>
-    <color name="text_ink">#102A30</color>
+    <!-- 85% Architectural Gallery Neutrals (Color-neutral so photos stay true-to-life) -->
+    <color name="canvas_obsidian">#0A0C0E</color>
+    <color name="surface_elevated">#13171A</color>
+    <color name="surface_drawer">#F2111518</color>
+    <color name="surface_glass_hud">#E6111417</color>
+    <color name="surface_glass_quiet">#B3111417</color>
+    <color name="surface_control">#12FFFFFF</color>
+    <color name="surface_control_hover">#1FFFFFFF</color>
+    <color name="hairline_neutral">#1AFFFFFF</color>
+    <color name="hairline_subtle">#10FFFFFF</color>
+    <color name="scrim_backdrop">#99050708</color>
+
+    <!-- Museum Mat & Archival Paper Surfaces -->
+    <color name="gallery_mat_outer">#1C2124</color>
+    <color name="gallery_mat_paper">#F6F7F5</color>
+    <color name="polaroid_paper">#FAFBF9</color>
+
+    <!-- Editorial Typography Scale -->
+    <color name="text_primary">#F4F6F7</color>
+    <color name="text_secondary">#9CA7AC</color>
+    <color name="text_muted">#687479</color>
+    <color name="text_ink">#151C1F</color>
+    <color name="text_ink_secondary">#5E6C71</color>
 </resources>

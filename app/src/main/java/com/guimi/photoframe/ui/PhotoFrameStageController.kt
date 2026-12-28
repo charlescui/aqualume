@@ -2,7 +2,6 @@ package com.guimi.photoframe.ui
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
-import android.app.AlertDialog
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Outline
@@ -24,9 +23,11 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem as ExoMediaItem
@@ -62,9 +63,8 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 /**
- * Shared 4K adaptive photo & video stage controller powering both:
- * 1. MainActivity (manual app launch)
- * 2. PhotoFrameDreamService (native Android standby screensaver on Hisense X8 Pro)
+ * Shared 4K editorial gallery stage controller powering both MainActivity
+ * and PhotoFrameDreamService (native system standby screensaver).
  */
 class PhotoFrameStageController(
     private val context: Context,
@@ -80,6 +80,11 @@ class PhotoFrameStageController(
     private val deck = SlideshowDeck()
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var gestureDetector: GestureDetector
+
+    // Typography typefaces
+    private val fontRegular by lazy { ResourcesCompat.getFont(context, R.font.jakarta_400) }
+    private val fontMedium by lazy { ResourcesCompat.getFont(context, R.font.jakarta_500) }
+    private val fontSemiBold by lazy { ResourcesCompat.getFont(context, R.font.jakarta_600) }
 
     // Views
     private val rootContainer: View = rootView.findViewById(R.id.rootContainer)
@@ -131,6 +136,15 @@ class PhotoFrameStageController(
     private val btnHudMute: ImageView = rootView.findViewById(R.id.btnHudMute)
     private val btnHudExitDream: View = rootView.findViewById(R.id.btnHudExitDream)
 
+    // Bespoke In-Canvas Frosted Glass Modals
+    private val qrModalOverlay: View = rootView.findViewById(R.id.qrModalOverlay)
+    private val qrModalImage: ImageView = rootView.findViewById(R.id.qrModalImage)
+    private val qrModalUrlText: TextView = rootView.findViewById(R.id.qrModalUrlText)
+    private val qrModalMdnsText: TextView = rootView.findViewById(R.id.qrModalMdnsText)
+    private val settingsDrawerOverlay: View = rootView.findViewById(R.id.settingsDrawerOverlay)
+    private val settingsDrawerPanel: View = rootView.findViewById(R.id.settingsDrawerPanel)
+    private val settingsDrawerContent: LinearLayout = rootView.findViewById(R.id.settingsDrawerContent)
+
     // Playback & Ambient State
     private var exoPlayer: ExoPlayer? = null
     private var isPlaying: Boolean = true
@@ -141,7 +155,6 @@ class PhotoFrameStageController(
     private var slideTimerJob: Job? = null
     private var kenBurnsAnim: AnimatorSet? = null
     private var hudVisible: Boolean = false
-    private var qrDialog: AlertDialog? = null
     private var lastDirectionForward: Boolean = true
     private var lastRequestedOrientation: Int = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
@@ -180,7 +193,6 @@ class PhotoFrameStageController(
         setupGesturesAndHudActions()
         applyResponsiveWelcomeLayout()
 
-        // Show exit-to-home controls only when running as system standby Dream screensaver
         btnHudExitDream.visibility = if (isDreamMode) View.VISIBLE else View.GONE
         welcomeExitDreamBtn.visibility = if (isDreamMode) View.VISIBLE else View.GONE
         topExitDreamPill.visibility = View.GONE
@@ -228,7 +240,6 @@ class PhotoFrameStageController(
         mainHandler.removeCallbacksAndMessages(null)
         slideTimerJob?.cancel()
         kenBurnsAnim?.cancel()
-        qrDialog?.dismiss()
         exoPlayer?.release()
         exoPlayer = null
     }
@@ -241,14 +252,14 @@ class PhotoFrameStageController(
     private fun setupAmbientBlurEffect() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             bgBlurView.setRenderEffect(
-                RenderEffect.createBlurEffect(68f, 68f, Shader.TileMode.CLAMP)
+                RenderEffect.createBlurEffect(76f, 76f, Shader.TileMode.CLAMP)
             )
         }
     }
 
     private fun setupRoundedFrames() {
         val density = context.resources.displayMetrics.density
-        val radiusPx = density * 18f
+        val radiusPx = density * 14f
         val provider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
                 outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
@@ -348,10 +359,16 @@ class PhotoFrameStageController(
         }
 
         nightStandbyOverlay.setOnClickListener { wakeFromNightStandby() }
-        cornerQrPill.setOnClickListener { showTransferQrDialog() }
+        cornerQrPill.setOnClickListener { openQrModal() }
         topExitDreamPill.setOnClickListener { onExitRequested?.invoke() }
         btnHudExitDream.setOnClickListener { onExitRequested?.invoke() }
         welcomeExitDreamBtn.setOnClickListener { onExitRequested?.invoke() }
+
+        // Close overlays by tapping scrim or close button
+        qrModalOverlay.setOnClickListener { closeQrModal() }
+        rootView.findViewById<View>(R.id.btnCloseQrModal).setOnClickListener { closeQrModal() }
+        settingsDrawerOverlay.setOnClickListener { closeSettingsDrawer() }
+        rootView.findViewById<View>(R.id.btnCloseSettingsDrawer).setOnClickListener { closeSettingsDrawer() }
 
         rootView.findViewById<View>(R.id.btnHudPrev).setOnClickListener {
             resetHudAutoHide()
@@ -376,26 +393,26 @@ class PhotoFrameStageController(
             val modes = DisplayMode.entries
             val next = modes[(app.settings.current.displayMode.ordinal + 1) % modes.size]
             app.settings.update { it.copy(displayMode = next) }
-            showBanner("展示模式：${next.label}")
+            showBanner("展示风格 · ${next.label}")
         }
         rootView.findViewById<View>(R.id.btnHudTransition).setOnClickListener {
             resetHudAutoHide()
             val effects = TransitionEffect.entries
             val next = effects[(app.settings.current.transitionEffect.ordinal + 1) % effects.size]
             app.settings.update { it.copy(transitionEffect = next) }
-            showBanner("转场效果：${next.label}")
+            showBanner("转场动效 · ${next.label}")
         }
         rootView.findViewById<View>(R.id.btnHudOrient).setOnClickListener {
             resetHudAutoHide()
             val locks = OrientationLock.entries
             val next = locks[(app.settings.current.orientationLock.ordinal + 1) % locks.size]
             app.settings.update { it.copy(orientationLock = next) }
-            showBanner("屏幕旋转：${next.label}")
+            showBanner("屏幕旋转 · ${next.label}")
         }
         btnHudMute.setOnClickListener {
             resetHudAutoHide()
             val updated = app.settings.update { it.copy(videoMuted = !it.videoMuted) }
-            showBanner(if (updated.videoMuted) "视频轮播已静音" else "视频轮播已开启声音")
+            showBanner(if (updated.videoMuted) "短视频已静音" else "短视频已开启声音")
         }
         rootView.findViewById<View>(R.id.btnHudNight).setOnClickListener {
             setHudVisible(false)
@@ -403,11 +420,11 @@ class PhotoFrameStageController(
         }
         rootView.findViewById<View>(R.id.btnHudQr).setOnClickListener {
             setHudVisible(false)
-            showTransferQrDialog()
+            openQrModal()
         }
         rootView.findViewById<View>(R.id.btnHudSettings).setOnClickListener {
             setHudVisible(false)
-            showQuickSettingsDialog()
+            openSettingsDrawer()
         }
     }
 
@@ -416,13 +433,13 @@ class PhotoFrameStageController(
         val dp = context.resources.displayMetrics.density
         if (isLand) {
             welcomeContentCard.orientation = LinearLayout.HORIZONTAL
-            welcomeInfoCol.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.25f)
+            welcomeInfoCol.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f)
             welcomeInfoCol.gravity = Gravity.START
             welcomeQrCol.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                marginStart = (36 * dp).toInt()
+                marginStart = (44 * dp).toInt()
                 topMargin = 0
             }
         } else {
@@ -437,7 +454,7 @@ class PhotoFrameStageController(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
                 marginStart = 0
-                topMargin = (24 * dp).toInt()
+                topMargin = (28 * dp).toInt()
             }
         }
     }
@@ -446,6 +463,9 @@ class PhotoFrameStageController(
         scope.launch {
             app.settings.state.collectLatest { s ->
                 applySettings(s)
+                if (settingsDrawerOverlay.visibility == View.VISIBLE) {
+                    populateSettingsDrawer()
+                }
             }
         }
         scope.launch {
@@ -466,7 +486,7 @@ class PhotoFrameStageController(
                 }
                 if (isCurrentlyInNightStandby) wakeFromNightStandby()
                 showBanner("收到 ${event.items.size} 项新内容 · 来自$sourceCn")
-                qrDialog?.dismiss()
+                closeQrModal()
                 lastDirectionForward = true
                 rebuildDeckAndShow(preserveId = first.id, forceRefresh = true)
             }
@@ -493,7 +513,7 @@ class PhotoFrameStageController(
                     }
                     RemoteCommand.ShowQrDialog -> {
                         if (isCurrentlyInNightStandby) wakeFromNightStandby()
-                        showTransferQrDialog()
+                        openQrModal()
                     }
                 }
             }
@@ -587,9 +607,15 @@ class PhotoFrameStageController(
                 if (isFramed) {
                     singlePhotoStage.visibility = View.GONE
                     framedPhotoStage.visibility = View.VISIBLE
-                    bgBlurView.visibility = View.VISIBLE
-                    bgScrimView.visibility = View.VISIBLE
-                    bgBlurView.load(file) { size(640); crossfade(500) }
+                    if (s.displayMode == DisplayMode.GALLERY_MAT) {
+                        // Museum gallery mat sits on calm architectural charcoal wall
+                        bgBlurView.visibility = View.GONE
+                        bgScrimView.visibility = View.GONE
+                    } else {
+                        bgBlurView.visibility = View.VISIBLE
+                        bgScrimView.visibility = View.VISIBLE
+                        bgBlurView.load(file) { size(640); crossfade(500) }
+                    }
 
                     configureFramedCardStyle(slide.item, s.displayMode, s.showCaption)
                     framedPhotoView.load(file) {
@@ -704,12 +730,12 @@ class PhotoFrameStageController(
             dualPhotoStage.orientation = LinearLayout.HORIZONTAL
             dualFirstFrame.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
             dualSecondFrame.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            dualSpacer.layoutParams = LinearLayout.LayoutParams((20 * dp).toInt(), 1)
+            dualSpacer.layoutParams = LinearLayout.LayoutParams((18 * dp).toInt(), 1)
         } else {
             dualPhotoStage.orientation = LinearLayout.VERTICAL
             dualFirstFrame.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
             dualSecondFrame.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-            dualSpacer.layoutParams = LinearLayout.LayoutParams(1, (20 * dp).toInt())
+            dualSpacer.layoutParams = LinearLayout.LayoutParams(1, (18 * dp).toInt())
         }
 
         val firstFile = app.mediaRepository.getMediaFile(first)
@@ -739,18 +765,18 @@ class PhotoFrameStageController(
             val padSide = (24 * dp).toInt()
             val padBottom = (34 * dp).toInt()
             framedCard.setPadding(padSide, padSide, padSide, padBottom)
-            framedCard.rotation = if (Random.nextBoolean()) 1.4f else -1.4f
-            val stagePadH = if (isLand) (150 * dp).toInt() else (46 * dp).toInt()
-            val stagePadV = if (isLand) (42 * dp).toInt() else (110 * dp).toInt()
+            framedCard.rotation = if (Random.nextBoolean()) 1.2f else -1.2f
+            val stagePadH = if (isLand) (160 * dp).toInt() else (48 * dp).toInt()
+            val stagePadV = if (isLand) (46 * dp).toInt() else (118 * dp).toInt()
             framedPhotoStage.setPadding(stagePadH, stagePadV, stagePadH, stagePadV)
             framedPhotoView.scaleType = ImageView.ScaleType.CENTER_CROP
         } else {
             framedCard.setBackgroundResource(R.drawable.bg_gallery_mat)
-            val matPad = (34 * dp).toInt()
-            framedCard.setPadding(matPad, matPad, matPad, (24 * dp).toInt())
+            val matPad = (38 * dp).toInt()
+            framedCard.setPadding(matPad, matPad, matPad, (26 * dp).toInt())
             framedCard.rotation = 0f
-            val stagePadH = if (isLand) (90 * dp).toInt() else (36 * dp).toInt()
-            val stagePadV = if (isLand) (38 * dp).toInt() else (76 * dp).toInt()
+            val stagePadH = if (isLand) (108 * dp).toInt() else (40 * dp).toInt()
+            val stagePadV = if (isLand) (44 * dp).toInt() else (92 * dp).toInt()
             framedPhotoStage.setPadding(stagePadH, stagePadV, stagePadH, stagePadV)
             framedPhotoView.scaleType = ImageView.ScaleType.FIT_CENTER
         }
@@ -758,8 +784,8 @@ class PhotoFrameStageController(
         framedDateText.text = photoDateFmt.format(Date(item.takenAt))
         framedCaptionText.text = when {
             showCaption && item.caption.isNotBlank() -> item.caption
-            item.isFavorite -> "家庭精选时刻"
-            else -> "水漾时光"
+            item.isFavorite -> "Curated Memory"
+            else -> "AquaLume"
         }
     }
 
@@ -787,25 +813,25 @@ class PhotoFrameStageController(
 
         when (effect) {
             TransitionEffect.FADE -> {
-                target.animate().alpha(1f).setDuration(700).setInterpolator(DecelerateInterpolator()).start()
+                target.animate().alpha(1f).setDuration(720).setInterpolator(DecelerateInterpolator()).start()
             }
             TransitionEffect.SLIDE -> {
-                if (isLand) target.translationX = 140f * dir else target.translationY = 140f * dir
+                if (isLand) target.translationX = 130f * dir else target.translationY = 130f * dir
                 target.animate().alpha(1f).translationX(0f).translationY(0f)
-                    .setDuration(680).setInterpolator(DecelerateInterpolator(1.6f)).start()
+                    .setDuration(700).setInterpolator(DecelerateInterpolator(1.7f)).start()
             }
             TransitionEffect.ZOOM_FADE -> {
-                target.scaleX = 1.07f; target.scaleY = 1.07f
+                target.scaleX = 1.06f; target.scaleY = 1.06f
                 target.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                    .setDuration(780).setInterpolator(DecelerateInterpolator(1.5f)).start()
+                    .setDuration(800).setInterpolator(DecelerateInterpolator(1.5f)).start()
             }
             TransitionEffect.DEPTH_CARD -> {
-                target.scaleX = 0.93f; target.scaleY = 0.93f
-                target.translationX = 70f * dir
+                target.scaleX = 0.94f; target.scaleY = 0.94f
+                target.translationX = 64f * dir
                 target.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f)
-                    .setDuration(720).setInterpolator(DecelerateInterpolator(1.7f)).start()
+                    .setDuration(740).setInterpolator(DecelerateInterpolator(1.7f)).start()
             }
-            TransitionEffect.RANDOM -> target.animate().alpha(1f).setDuration(650).start()
+            TransitionEffect.RANDOM -> target.animate().alpha(1f).setDuration(680).start()
         }
     }
 
@@ -829,8 +855,8 @@ class PhotoFrameStageController(
         val anims = mutableListOf<ObjectAnimator>()
         val dur = (durationSec.coerceAtLeast(5) * 1000L) + 1200L
         views.forEachIndexed { idx, view ->
-            val startScale = if (idx % 2 == 0) 1.0f else 1.06f
-            val endScale = if (idx % 2 == 0) 1.06f else 1.0f
+            val startScale = if (idx % 2 == 0) 1.0f else 1.055f
+            val endScale = if (idx % 2 == 0) 1.055f else 1.0f
             anims.add(ObjectAnimator.ofFloat(view, View.SCALE_X, startScale, endScale).apply {
                 duration = dur; interpolator = LinearInterpolator()
             })
@@ -863,12 +889,12 @@ class PhotoFrameStageController(
             doubleTapHeartView.alpha = 0f
             doubleTapHeartView.scaleX = 0.4f; doubleTapHeartView.scaleY = 0.4f
             doubleTapHeartView.animate()
-                .alpha(0.95f).scaleX(1.1f).scaleY(1.1f)
+                .alpha(0.95f).scaleX(1.08f).scaleY(1.08f)
                 .setDuration(260).setInterpolator(OvershootInterpolator(1.6f))
                 .withEndAction {
                     doubleTapHeartView.animate()
-                        .alpha(0f).scaleX(1.3f).scaleY(1.3f)
-                        .setStartDelay(450).setDuration(300)
+                        .alpha(0f).scaleX(1.28f).scaleY(1.28f)
+                        .setStartDelay(420).setDuration(280)
                         .withEndAction { doubleTapHeartView.visibility = View.GONE }
                         .start()
                 }
@@ -955,6 +981,8 @@ class PhotoFrameStageController(
             slideTimerJob?.cancel()
             exoPlayer?.pause()
             setHudVisible(false)
+            closeSettingsDrawer()
+            closeQrModal()
             nightStandbyOverlay.visibility = View.VISIBLE
             nightStandbyOverlay.alpha = 0f
             nightStandbyOverlay.animate().alpha(1f).setDuration(500).start()
@@ -980,7 +1008,8 @@ class PhotoFrameStageController(
             updateHudLabels()
             controlHud.visibility = View.VISIBLE
             controlHud.alpha = 0f
-            controlHud.animate().alpha(1f).setDuration(200).start()
+            controlHud.translationY = 18f
+            controlHud.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(DecelerateInterpolator()).start()
             if (isDreamMode) {
                 topExitDreamPill.visibility = View.VISIBLE
                 topExitDreamPill.alpha = 0f
@@ -990,16 +1019,16 @@ class PhotoFrameStageController(
             cornerQrPill.animate().alpha(0f).setDuration(180).start()
             resetHudAutoHide()
         } else {
-            controlHud.animate().alpha(0f).setDuration(200).withEndAction {
+            controlHud.animate().alpha(0f).translationY(12f).setDuration(200).withEndAction {
                 controlHud.visibility = View.GONE
             }.start()
             if (isDreamMode) {
-                topExitDreamPill.animate().alpha(0f).setDuration(200).withEndAction {
+                topExitDreamPill.animate().alpha(0f).setDuration(180).withEndAction {
                     topExitDreamPill.visibility = View.GONE
                 }.start()
             }
-            if (hasItems && s.showClock) clockOverlay.animate().alpha(1f).setDuration(220).start()
-            if (hasItems && s.showCornerQr) cornerQrPill.animate().alpha(1f).setDuration(220).start()
+            if (hasItems && s.showClock) clockOverlay.animate().alpha(1f).setDuration(240).start()
+            if (hasItems && s.showCornerQr) cornerQrPill.animate().alpha(1f).setDuration(240).start()
         }
     }
 
@@ -1013,7 +1042,7 @@ class PhotoFrameStageController(
         val count = app.mediaRepository.items.value.size
         val favCount = app.mediaRepository.items.value.count { it.isFavorite }
         val modePrefix = if (isDreamMode) "待机屏保 · " else ""
-        hudStatusText.text = "$modePrefix${NetworkUtils.getWebUrl()} · 共 $count 项（精选 $favCount）· 左右滑切图 · 双击收藏"
+        hudStatusText.text = "$modePrefix${NetworkUtils.getWebUrl()}  ·  共 $count 项（精选 $favCount）"
         btnHudPlayPause.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
         val curFav = currentSlide?.primaryItem?.isFavorite == true
         btnHudFav.setImageResource(if (curFav) R.drawable.ic_heart_filled else R.drawable.ic_heart_outline)
@@ -1028,8 +1057,9 @@ class PhotoFrameStageController(
         incomingBanner.text = text
         incomingBanner.visibility = View.VISIBLE
         incomingBanner.alpha = 0f
-        incomingBanner.animate().alpha(1f).setDuration(220).start()
-        mainHandler.postDelayed(hideBannerRunnable, 3600L)
+        incomingBanner.translationY = -12f
+        incomingBanner.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(DecelerateInterpolator()).start()
+        mainHandler.postDelayed(hideBannerRunnable, 3400L)
     }
 
     private fun refreshQrAndUrls() {
@@ -1037,8 +1067,13 @@ class PhotoFrameStageController(
         val mdnsUrl = NetworkUtils.getMdnsWebUrl()
         welcomeUrlText.text = webUrl
         welcomeMdnsText.text = "或 Safari 访问 $mdnsUrl"
-        welcomeQrImage.setImageBitmap(QrCodeUtil.generate(webUrl, 520))
-        cornerQrImage.setImageBitmap(QrCodeUtil.generate(webUrl, 240))
+        qrModalUrlText.text = webUrl
+        qrModalMdnsText.text = "或 Safari 访问 $mdnsUrl"
+        val bmpLarge = QrCodeUtil.generate(webUrl, 520)
+        val bmpSmall = QrCodeUtil.generate(webUrl, 240)
+        welcomeQrImage.setImageBitmap(bmpLarge)
+        qrModalImage.setImageBitmap(bmpLarge)
+        cornerQrImage.setImageBitmap(bmpSmall)
     }
 
     private fun isScreenLandscape(): Boolean {
@@ -1066,117 +1101,222 @@ class PhotoFrameStageController(
         )
     }
 
-    private fun showTransferQrDialog() {
-        qrDialog?.dismiss()
-        val webUrl = NetworkUtils.getWebUrl()
-        val mdnsUrl = NetworkUtils.getMdnsWebUrl()
-        val pad = (context.resources.displayMetrics.density * 22).toInt()
-        val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(pad, pad, pad, pad)
-        }
-        val qrSize = (context.resources.displayMetrics.density * 240).toInt()
-        val qrView = ImageView(context).apply {
-            setImageBitmap(QrCodeUtil.generate(webUrl, 600))
-            layoutParams = LinearLayout.LayoutParams(qrSize, qrSize)
-            setBackgroundResource(R.drawable.bg_qr_card)
-            val qrPad = (context.resources.displayMetrics.density * 10).toInt()
-            setPadding(qrPad, qrPad, qrPad, qrPad)
-        }
-        val info = TextView(context).apply {
-            text = "\n网页传图 / 安装 iPhone 快捷指令：\n$webUrl\n或 $mdnsUrl\n\nAirPrint 零配置直传：\niPhone 照片 → 分享 → 打印 → 选择「闺蜜机相册」"
-            textSize = 15f
-            setTextColor(context.getColor(R.color.text_primary))
-            gravity = Gravity.CENTER
-            setLineSpacing(4f, 1.2f)
-        }
-        container.addView(qrView)
-        container.addView(info)
+    // ==================== Bespoke In-Canvas Frosted Glass Modals ====================
 
-        qrDialog = AlertDialog.Builder(context, R.style.Theme_GuimiDialog)
-            .setTitle("水漾时光 · 隔空传图")
-            .setView(container)
-            .setPositiveButton("关闭", null)
-            .show()
+    private fun openQrModal() {
+        refreshQrAndUrls()
+        qrModalOverlay.visibility = View.VISIBLE
+        qrModalOverlay.alpha = 0f
+        qrModalOverlay.animate().alpha(1f).setDuration(200).start()
     }
 
-    private fun showQuickSettingsDialog() {
+    private fun closeQrModal() {
+        if (qrModalOverlay.visibility != View.VISIBLE) return
+        qrModalOverlay.animate().alpha(0f).setDuration(180).withEndAction {
+            qrModalOverlay.visibility = View.GONE
+        }.start()
+    }
+
+    private fun openSettingsDrawer() {
+        populateSettingsDrawer()
+        settingsDrawerOverlay.visibility = View.VISIBLE
+        settingsDrawerOverlay.alpha = 0f
+        settingsDrawerPanel.translationX = 120f
+        settingsDrawerOverlay.animate().alpha(1f).setDuration(220).start()
+        settingsDrawerPanel.animate().translationX(0f).setDuration(260).setInterpolator(DecelerateInterpolator(1.6f)).start()
+    }
+
+    private fun closeSettingsDrawer() {
+        if (settingsDrawerOverlay.visibility != View.VISIBLE) return
+        settingsDrawerPanel.animate().translationX(100f).setDuration(200).start()
+        settingsDrawerOverlay.animate().alpha(0f).setDuration(200).withEndAction {
+            settingsDrawerOverlay.visibility = View.GONE
+        }.start()
+    }
+
+    private fun populateSettingsDrawer() {
         val s = app.settings.current
         val saverOn = SystemScreensaverHelper.isScreensaverEnabled(context)
         val idleMin = SystemScreensaverHelper.getIdleTimeoutMinutes(context)
-        val options = arrayOf(
-            "系统待机自动屏保（当前：${if (saverOn) "已开启" else "已关闭"}）",
-            "无操作进入屏保时间（当前：$idleMin 分钟）",
-            "轮播展示风格（当前：${s.displayMode.label}）",
-            "画面转场动效（当前：${s.transitionEffect.label}）",
-            "轮播切换间隔（当前：${s.slideIntervalSec} 秒）",
-            "播放顺序筛选（当前：${s.playOrder.label}）",
-            "横竖屏方向（当前：${s.orientationLock.label}）",
-            "夜间护眼定时待机（${if (s.nightModeEnabled) "已开 ${s.nightStartHour}:00-${s.nightEndHour}:00" else "已关闭"}）",
-            "${if (s.showClock) "隐藏" else "显示"}左下角时间与问候",
-            "${if (s.showCaption) "隐藏" else "显示"}照片回忆配文",
-            "${if (s.showCornerQr) "隐藏" else "显示"}右下角传图二维码",
-            "${if (s.kenBurnsEnabled) "关闭" else "开启"} Ken Burns 轻柔推拉",
-            "${if (s.videoMuted) "开启" else "关闭"}短视频播放声音"
-        )
-        AlertDialog.Builder(context, R.style.Theme_GuimiDialog)
-            .setTitle("相册与系统屏保设置")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        val ok = SystemScreensaverHelper.setScreensaverEnabled(context, !saverOn)
-                        showBanner(if (ok) (if (!saverOn) "已开启系统待机屏保" else "已关闭系统待机屏保") else "需要 ADB 授权系统屏保权限")
-                    }
-                    1 -> {
-                        val mins = listOf(1, 2, 3, 5, 10, 15, 30, 60)
-                        val idx = (mins.indexOf(idleMin) + 1) % mins.size
-                        val nextMin = mins[idx]
-                        val ok = SystemScreensaverHelper.setIdleTimeoutMinutes(context, nextMin)
-                        showBanner(if (ok) "已设为无操作 $nextMin 分钟自动进屏保" else "需要 ADB 授权系统设置写入权限")
-                    }
-                    2 -> {
-                        val list = DisplayMode.entries
-                        val next = list[(s.displayMode.ordinal + 1) % list.size]
-                        app.settings.update { it.copy(displayMode = next) }
-                        showBanner("展示模式：${next.label}")
-                    }
-                    3 -> {
-                        val list = TransitionEffect.entries
-                        val next = list[(s.transitionEffect.ordinal + 1) % list.size]
-                        app.settings.update { it.copy(transitionEffect = next) }
-                        showBanner("转场动效：${next.label}")
-                    }
-                    4 -> {
-                        val intervals = listOf(5, 8, 12, 20, 30, 60, 180)
-                        val nextVal = intervals[(intervals.indexOf(s.slideIntervalSec) + 1) % intervals.size]
-                        app.settings.update { it.copy(slideIntervalSec = nextVal) }
-                        showBanner("轮播间隔：${nextVal} 秒")
-                    }
-                    5 -> {
-                        val list = PlayOrder.entries
-                        val next = list[(s.playOrder.ordinal + 1) % list.size]
-                        app.settings.update { it.copy(playOrder = next) }
-                        showBanner("播放顺序：${next.label}")
-                    }
-                    6 -> {
-                        val list = OrientationLock.entries
-                        val next = list[(s.orientationLock.ordinal + 1) % list.size]
-                        app.settings.update { it.copy(orientationLock = next) }
-                        showBanner("屏幕旋转：${next.label}")
-                    }
-                    7 -> {
-                        val next = app.settings.update { it.copy(nightModeEnabled = !it.nightModeEnabled) }
-                        showBanner(if (next.nightModeEnabled) "已开启夜间护眼待机（23:00-07:00）" else "已关闭夜间定时待机")
-                    }
-                    8 -> app.settings.update { it.copy(showClock = !it.showClock) }
-                    9 -> app.settings.update { it.copy(showCaption = !it.showCaption) }
-                    10 -> app.settings.update { it.copy(showCornerQr = !it.showCornerQr) }
-                    11 -> app.settings.update { it.copy(kenBurnsEnabled = !it.kenBurnsEnabled) }
-                    12 -> app.settings.update { it.copy(videoMuted = !it.videoMuted) }
-                }
+        settingsDrawerContent.removeAllViews()
+
+        addDrawerSection("DISPLAY · 轮播展示美学")
+        addDrawerChips(
+            "展示风格",
+            DisplayMode.entries.map { it.shortLabel to (it == s.displayMode) }
+        ) { idx ->
+            val picked = DisplayMode.entries[idx]
+            app.settings.update { it.copy(displayMode = picked) }
+        }
+        addDrawerChips(
+            "画面转场",
+            TransitionEffect.entries.map { it.shortLabel to (it == s.transitionEffect) }
+        ) { idx ->
+            val picked = TransitionEffect.entries[idx]
+            app.settings.update { it.copy(transitionEffect = picked) }
+        }
+        val intervals = listOf(5 to "5秒", 8 to "8秒", 12 to "12秒", 20 to "20秒", 30 to "30秒", 60 to "1分钟", 180 to "3分钟")
+        addDrawerChips(
+            "轮播间隔",
+            intervals.map { (sec, label) -> label to (sec == s.slideIntervalSec) }
+        ) { idx ->
+            app.settings.update { it.copy(slideIntervalSec = intervals[idx].first) }
+        }
+        addDrawerChips(
+            "播放顺序",
+            PlayOrder.entries.map { it.label to (it == s.playOrder) }
+        ) { idx ->
+            app.settings.update { it.copy(playOrder = PlayOrder.entries[idx]) }
+        }
+        addDrawerChips(
+            "屏幕方向",
+            OrientationLock.entries.map { it.shortLabel to (it == s.orientationLock) }
+        ) { idx ->
+            app.settings.update { it.copy(orientationLock = OrientationLock.entries[idx]) }
+        }
+
+        addDrawerSection("STANDBY · 系统默认待机屏保")
+        addDrawerToggleRow(
+            title = "闲置自动进入水漾屏保",
+            subtitle = "看视频/通话绝不打断，拔电待机同样支持",
+            checked = saverOn
+        ) { next ->
+            val ok = SystemScreensaverHelper.setScreensaverEnabled(context, next)
+            if (!ok) showBanner("请先运行 ADB 授权脚本开启系统屏保权限")
+            populateSettingsDrawer()
+        }
+        val idleChoices = listOf(1, 2, 3, 5, 10, 15, 30, 60)
+        addDrawerChips(
+            "无操作进入屏保时间",
+            idleChoices.map { min -> "${min}分钟" to (min == idleMin) }
+        ) { idx ->
+            val ok = SystemScreensaverHelper.setIdleTimeoutMinutes(context, idleChoices[idx])
+            if (ok) showBanner("待机屏保时间已设为 ${idleChoices[idx]} 分钟")
+            else showBanner("需要 ADB 授权系统设置写入权限")
+            populateSettingsDrawer()
+        }
+
+        addDrawerSection("AMBIENCE · 氛围与贴心选项")
+        addDrawerToggleRow("夜间护眼定时时钟", "${s.nightStartHour}:00 – ${s.nightEndHour}:00 自动降亮待机", s.nightModeEnabled) { next ->
+            app.settings.update { it.copy(nightModeEnabled = next) }
+        }
+        addDrawerToggleRow("显示左下角时钟与问候", "采用等宽纤细体数字排版", s.showClock) { next ->
+            app.settings.update { it.copy(showClock = next) }
+        }
+        addDrawerToggleRow("显示回忆配文", "拍立得与画廊卡纸模式优雅展示", s.showCaption) { next ->
+            app.settings.update { it.copy(showCaption = next) }
+        }
+        addDrawerToggleRow("显示右下角传图角标", "关闭后画面更纯粹，轻触随时呼出", s.showCornerQr) { next ->
+            app.settings.update { it.copy(showCornerQr = next) }
+        }
+        addDrawerToggleRow("Ken Burns 轻柔推拉", "照片缓慢微动，更具画廊氛围", s.kenBurnsEnabled) { next ->
+            app.settings.update { it.copy(kenBurnsEnabled = next) }
+        }
+        addDrawerToggleRow("短视频默认静音", "关闭后轮播视频自动播放声音", s.videoMuted) { next ->
+            app.settings.update { it.copy(videoMuted = next) }
+        }
+    }
+
+    private fun addDrawerSection(title: String) {
+        val dp = context.resources.displayMetrics.density
+        val tv = TextView(context).apply {
+            text = title
+            typeface = fontSemiBold
+            textSize = 11f
+            letterSpacing = 0.12f
+            setTextColor(context.getColor(R.color.aqua_primary))
+            setPadding(0, (18 * dp).toInt(), 0, (10 * dp).toInt())
+        }
+        settingsDrawerContent.addView(tv)
+    }
+
+    private fun addDrawerChips(
+        label: String,
+        items: List<Pair<String, Boolean>>,
+        onPick: (Int) -> Unit
+    ) {
+        val dp = context.resources.displayMetrics.density
+        val lbl = TextView(context).apply {
+            text = label
+            typeface = fontMedium
+            textSize = 13.5f
+            setTextColor(context.getColor(R.color.text_primary))
+            setPadding(0, (6 * dp).toInt(), 0, (8 * dp).toInt())
+        }
+        settingsDrawerContent.addView(lbl)
+
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+        }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, (10 * dp).toInt())
+        }
+        items.forEachIndexed { idx, (textLabel, selected) ->
+            val chip = TextView(context).apply {
+                text = textLabel
+                typeface = if (selected) fontSemiBold else fontRegular
+                textSize = 12.5f
+                setTextColor(context.getColor(if (selected) R.color.aqua_light else R.color.text_secondary))
+                setBackgroundResource(if (selected) R.drawable.bg_chip_selected else R.drawable.bg_chip_normal)
+                setPadding((14 * dp).toInt(), (9 * dp).toInt(), (14 * dp).toInt(), (9 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * dp).toInt() }
+                setOnClickListener { onPick(idx) }
             }
-            .setNegativeButton("关闭", null)
-            .show()
+            row.addView(chip)
+        }
+        scroll.addView(row)
+        settingsDrawerContent.addView(scroll)
+    }
+
+    private fun addDrawerToggleRow(
+        title: String,
+        subtitle: String,
+        checked: Boolean,
+        onToggle: (Boolean) -> Unit
+    ) {
+        val dp = context.resources.displayMetrics.density
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (10 * dp).toInt(), 0, (10 * dp).toInt())
+            setOnClickListener { onToggle(!checked) }
+        }
+        val textCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val t1 = TextView(context).apply {
+            text = title
+            typeface = fontMedium
+            textSize = 14f
+            setTextColor(context.getColor(R.color.text_primary))
+        }
+        val t2 = TextView(context).apply {
+            text = subtitle
+            typeface = fontRegular
+            textSize = 11.5f
+            setTextColor(context.getColor(R.color.text_secondary))
+            setPadding(0, (2 * dp).toInt(), 0, 0)
+        }
+        textCol.addView(t1)
+        textCol.addView(t2)
+
+        val pill = TextView(context).apply {
+            text = if (checked) "已开启" else "已关闭"
+            typeface = fontSemiBold
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(context.getColor(if (checked) R.color.aqua_on_primary else R.color.text_secondary))
+            setBackgroundResource(if (checked) R.drawable.bg_hud_btn_active else R.drawable.bg_chip_normal)
+            setPadding((14 * dp).toInt(), (7 * dp).toInt(), (14 * dp).toInt(), (7 * dp).toInt())
+        }
+
+        row.addView(textCol)
+        row.addView(pill)
+        settingsDrawerContent.addView(row)
     }
 }

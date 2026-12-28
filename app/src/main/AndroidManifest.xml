@@ -23,7 +23,7 @@
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="闺蜜机相册"
+        android:label="水漾相册"
         android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.GuimiPhotoFrame"

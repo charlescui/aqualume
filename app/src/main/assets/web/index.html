@@ -10,308 +10,427 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
-  <title>水漾时光 · 闺蜜机电子相册</title>
+  <title>AquaLume · 水漾时光电子相册</title>
   <style>
-    /* Pantone 14-4812 TCX Aqua Splash / 水漾蓝 (#85CED1) Design Tokens */
+    /* Offline Curated Typography: Plus Jakarta Sans + Cormorant Garamond */
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/jakarta_300.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/jakarta_400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/jakarta_500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/jakarta_600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/jakarta_700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Cormorant Garamond"; src: url("/fonts/cormorant_500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+    @font-face { font-family: "Cormorant Garamond"; src: url("/fonts/cormorant_400_italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+    /* ========================================================================
+       AquaLume Editorial Color Architecture
+       85% Neutral Architectural Surfaces · 10% Tonal Mist · 5% Pantone #85CED1
+       ======================================================================== */
     :root {
-      --aqua: #85CED1;
-      --aqua-light: #B5E6E8;
-      --aqua-deep: #3D9499;
-      --aqua-ink: #071316;
-      --aqua-soft: rgba(133, 206, 209, 0.14);
-      --aqua-border: rgba(133, 206, 209, 0.28);
-      --bg: #071316;
-      --card: #0E2026;
-      --card2: #152D35;
-      --text: #F2FAFB;
-      --muted: #8FAEB3;
-      --border: rgba(133, 206, 209, 0.14);
-      --danger: #F87171;
-      --radius: 20px;
+      --aqua: #85CED1;           /* Pantone 14-4812 TCX Aqua Splash */
+      --aqua-text: #257379;      /* High-contrast deep aqua for light surfaces (WCAG AAA) */
+      --aqua-wash: rgba(133, 206, 209, 0.14);
+      --aqua-ring: rgba(133, 206, 209, 0.42);
+      --aqua-ink: #08181B;
+
+      --bg: #F6F8F8;
+      --surface: #FFFFFF;
+      --surface-subtle: #EEF2F2;
+      --hairline: rgba(16, 24, 28, 0.075);
+      --shadow-card: 0 1px 2px rgba(16, 24, 28, 0.03), 0 8px 24px rgba(16, 24, 28, 0.045);
+      --shadow-dock: 0 12px 34px rgba(16, 24, 28, 0.12);
+
+      --text-1: #121A1D;
+      --text-2: #5B696E;
+      --text-3: #8D9A9F;
+      --danger: #D94848;
+      --danger-wash: rgba(217, 72, 72, 0.10);
+
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      --font-serif: "Cormorant Garamond", "Songti SC", Georgia, serif;
     }
-    @media (prefers-color-scheme: light) {
+
+    @media (prefers-color-scheme: dark) {
       :root {
-        --aqua: #3A989E;
-        --aqua-light: #85CED1;
-        --aqua-deep: #246F75;
-        --aqua-ink: #FFFFFF;
-        --aqua-soft: rgba(133, 206, 209, 0.20);
-        --aqua-border: rgba(58, 152, 158, 0.30);
-        --bg: #F1F8F8;
-        --card: #FFFFFF;
-        --card2: #E6F2F3;
-        --text: #0E252B;
-        --muted: #58787F;
-        --border: rgba(14, 37, 43, 0.08);
+        --aqua-text: #85CED1;
+        --aqua-wash: rgba(133, 206, 209, 0.12);
+        --aqua-ring: rgba(133, 206, 209, 0.34);
+
+        --bg: #0A0C0E;
+        --surface: #13171A;
+        --surface-subtle: #1B2024;
+        --hairline: rgba(255, 255, 255, 0.08);
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.30);
+        --shadow-dock: 0 14px 40px rgba(0, 0, 0, 0.55);
+
+        --text-1: #F3F6F7;
+        --text-2: #93A0A5;
+        --text-3: #5E6B70;
+        --danger: #F87171;
+        --danger-wash: rgba(248, 113, 113, 0.13);
       }
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      font-family: var(--font-sans);
+      font-weight: 400;
       background: var(--bg);
-      color: var(--text);
-      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      color: var(--text-1);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      padding-bottom: calc(104px + env(safe-area-inset-bottom));
     }
-    svg.ico { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 
+    svg.ico {
+      width: 19px; height: 19px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Editorial Top Bar */
     header {
       position: sticky; top: 0; z-index: 20;
-      padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      border-bottom: 1px solid var(--border);
+      padding: calc(14px + env(safe-area-inset-top)) 20px 14px;
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .header-inner {
+      max-width: 720px; margin: 0 auto;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo {
       width: 38px; height: 38px; border-radius: 11px; overflow: hidden;
-      box-shadow: 0 4px 16px rgba(133, 206, 209, 0.28);
+      border: 1px solid var(--hairline);
+      box-shadow: 0 4px 14px rgba(133, 206, 209, 0.22);
     }
     .brand-logo img { width: 100%; height: 100%; display: block; }
-    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
-    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .brand-title {
+      display: flex; align-items: baseline; gap: 7px;
+      margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.025em;
+    }
+    .brand-cn { font-size: 13px; font-weight: 400; color: var(--text-2); letter-spacing: 0.01em; }
+    .brand-meta { margin: 2px 0 0; font-size: 12px; font-weight: 400; color: var(--text-3); }
+
     .status-pill {
-      font-size: 12px; font-weight: 600;
-      padding: 6px 11px; border-radius: 999px;
-      background: var(--aqua-soft); color: var(--aqua);
-      border: 1px solid var(--aqua-border);
+      font-size: 11.5px; font-weight: 500; letter-spacing: 0.01em;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--surface); color: var(--text-2);
+      border: 1px solid var(--hairline);
       display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aqua); box-shadow: 0 0 8px var(--aqua); }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--aqua); box-shadow: 0 0 0 3px var(--aqua-wash);
+    }
 
-    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+    main { max-width: 720px; margin: 0 auto; padding: 18px 16px; }
     .page { display: none; }
-    .page.active { display: block; }
+    .page.active { display: block; animation: fadeIn .22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* Upload Hero */
-    .upload-hero {
-      background: linear-gradient(150deg, var(--card), var(--card2));
-      border: 1.5px dashed var(--aqua-border);
-      border-radius: 24px;
-      padding: 20px 18px;
-      text-align: center;
-      margin-bottom: 16px;
-      transition: transform .15s ease, border-color .15s ease;
+    .eyebrow {
+      font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--aqua-text); margin-bottom: 6px;
     }
-    .upload-hero.drag { border-color: var(--aqua); transform: scale(1.01); }
-    .upload-btn {
+
+    /* Editorial Upload Card */
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+      transition: border-color .2s ease, transform .15s ease;
+    }
+    .upload-card.drag { border-color: var(--aqua); transform: scale(1.008); }
+    .upload-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .upload-heading { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .upload-desc { margin: 4px 0 0; font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+
+    .btn-primary {
       display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-      width: 100%; max-width: 360px;
-      padding: 15px 22px; border: none; border-radius: 15px;
-      background: linear-gradient(135deg, #98DCE0, #55B3B9);
-      color: #062126; font-size: 16px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 8px 26px rgba(133, 206, 209, 0.30);
+      width: 100%; padding: 14px 20px; border: none; border-radius: 14px;
+      background: var(--aqua); color: var(--aqua-ink);
+      font-family: var(--font-sans); font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em;
+      cursor: pointer; text-decoration: none;
+      transition: opacity .15s ease, transform .12s ease;
     }
-    .upload-btn:active { transform: scale(.98); }
-    .caption-input {
-      width: 100%; max-width: 360px; margin: 12px auto 0; display: block;
-      background: color-mix(in srgb, var(--bg) 65%, transparent);
-      color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px 13px; font-size: 13.5px; outline: none;
+    .btn-primary:active { transform: scale(.985); opacity: .92; }
+
+    .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px 16px; border-radius: 14px;
+      background: var(--surface-subtle); color: var(--text-1);
+      border: 1px solid var(--hairline);
+      font-family: var(--font-sans); font-size: 14px; font-weight: 500;
+      cursor: pointer; text-decoration: none;
     }
-    .caption-input:focus { border-color: var(--aqua); }
-    .upload-sub { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .caption-field {
+      width: 100%; margin-top: 10px;
+      background: var(--surface-subtle); color: var(--text-1);
+      border: 1px solid transparent; border-radius: 12px;
+      padding: 11px 14px; font-family: var(--font-sans); font-size: 13.5px; font-weight: 400;
+      outline: none; transition: border-color .15s ease, background .15s ease;
+    }
+    .caption-field::placeholder { color: var(--text-3); }
+    .caption-field:focus { border-color: var(--aqua-ring); background: var(--surface); }
+
     .progress-box {
-      margin-top: 14px; text-align: left; display: none;
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+      margin-top: 14px; display: none;
+      padding-top: 14px; border-top: 1px solid var(--hairline);
     }
     .progress-box.show { display: block; }
-    .progress-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-    .bar-bg { height: 7px; border-radius: 999px; background: var(--card2); overflow: hidden; }
-    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #85CED1, #B5E6E8); border-radius: 999px; transition: width .18s ease; }
+    .progress-head {
+      display: flex; justify-content: space-between;
+      font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-bottom: 8px;
+    }
+    .bar-bg { height: 5px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: var(--aqua); border-radius: 999px; transition: width .18s ease; }
 
-    /* Filter chips + toolbar */
+    /* Gallery Toolbar & Filter Pills */
     .filter-row {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin: 4px 0 12px; flex-wrap: wrap;
+      gap: 8px; margin: 2px 0 14px; flex-wrap: wrap;
     }
     .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .chip {
-      border: 1px solid var(--border); background: var(--card); color: var(--muted);
-      padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-      cursor: pointer; white-space: nowrap;
+      border: 1px solid var(--hairline); background: var(--surface); color: var(--text-2);
+      padding: 7px 14px; border-radius: 999px;
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+      cursor: pointer; white-space: nowrap; transition: all .15s ease;
     }
     .chip.active {
-      background: var(--aqua-soft); color: var(--aqua); border-color: var(--aqua-border);
+      background: var(--aqua-wash); color: var(--aqua-text);
+      border-color: var(--aqua-ring); font-weight: 600;
     }
     .btn-ghost {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      background: var(--surface); color: var(--text-1); border: 1px solid var(--hairline);
+      padding: 7px 13px; border-radius: 10px;
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 500; cursor: pointer;
     }
     .btn-danger {
-      background: rgba(248, 113, 113, 0.14); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.30);
-      padding: 7px 12px; border-radius: 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      background: var(--danger-wash); color: var(--danger); border: 1px solid transparent;
+      padding: 7px 13px; border-radius: 10px;
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; cursor: pointer;
     }
 
-    /* Gallery grid */
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-    @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 9px; } }
+    /* Curated 3-Col Gallery Grid */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 10px; } }
     .tile {
       position: relative; aspect-ratio: 1 / 1;
-      border-radius: 14px; overflow: hidden; background: var(--card);
-      cursor: pointer; user-select: none; border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; background: var(--surface-subtle);
+      cursor: pointer; user-select: none; border: 1px solid var(--hairline);
     }
-    .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .tile.selected { outline: 3px solid var(--aqua); outline-offset: -3px; }
+    .tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; }
+    .tile:active img { transform: scale(1.03); }
+    .tile.selected { outline: 2.5px solid var(--aqua); outline-offset: -2.5px; }
     .tile-check {
-      position: absolute; top: 7px; right: 7px; width: 24px; height: 24px;
-      border-radius: 50%; border: 2px solid #fff; background: rgba(7,19,22,.45);
-      display: none; place-items: center; color: #062126; font-size: 13px; font-weight: 800;
+      position: absolute; top: 7px; right: 7px; width: 22px; height: 22px;
+      border-radius: 50%; border: 1.5px solid #fff; background: rgba(10,12,14,.42);
+      display: none; place-items: center; color: var(--aqua-ink); font-size: 12px; font-weight: 700;
     }
     .selecting .tile-check { display: grid; }
     .tile.selected .tile-check { background: var(--aqua); border-color: var(--aqua); }
     .tile-badge {
-      position: absolute; left: 6px; bottom: 6px;
-      padding: 2px 7px; border-radius: 7px;
-      background: rgba(7,19,22,.68); color: #F2FAFB; font-size: 10.5px; font-weight: 600;
+      position: absolute; left: 7px; bottom: 7px;
+      padding: 2px 7px; border-radius: 6px;
+      background: rgba(10,12,14,.62); color: #F3F6F7;
+      font-size: 10px; font-weight: 500; letter-spacing: 0.02em;
       backdrop-filter: blur(8px);
     }
     .tile-fav {
-      position: absolute; right: 6px; bottom: 6px;
+      position: absolute; right: 7px; bottom: 7px;
       width: 22px; height: 22px; border-radius: 50%;
-      background: rgba(7,19,22,.65); display: grid; place-items: center; color: #85CED1;
+      background: rgba(10,12,14,.58); display: grid; place-items: center; color: var(--aqua);
+      backdrop-filter: blur(6px);
     }
     .tile-now {
-      position: absolute; left: 6px; top: 6px;
-      padding: 2px 7px; border-radius: 7px;
-      background: #85CED1; color: #062126; font-size: 10px; font-weight: 800;
+      position: absolute; left: 7px; top: 7px;
+      padding: 2px 7px; border-radius: 6px;
+      background: var(--aqua); color: var(--aqua-ink);
+      font-size: 10px; font-weight: 600;
     }
     .empty-box {
-      text-align: center; padding: 48px 20px; color: var(--muted);
-      background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+      text-align: center; padding: 54px 24px; color: var(--text-2);
+      background: var(--surface); border-radius: 22px; border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-card);
     }
 
-    /* Cards */
+    /* Editorial Cards for Guides & Settings */
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 17px; margin-bottom: 14px;
+      background: var(--surface); border: 1px solid var(--hairline);
+      border-radius: 22px; padding: 20px; margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 8px;
     }
     .card h2 {
-      margin: 0 0 8px; font-size: 16px; font-weight: 700;
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.015em;
+      display: flex; align-items: center; gap: 9px;
     }
-    .card h2 svg.ico { color: var(--aqua); }
-    .card p { margin: 0 0 12px; font-size: 13.5px; color: var(--muted); line-height: 1.58; }
-    .tag {
-      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: var(--aqua-soft); color: var(--aqua); border: 1px solid var(--aqua-border);
+    .card h2 svg.ico { color: var(--aqua-text); }
+    .card p { margin: 0 0 14px; font-size: 13px; color: var(--text-2); line-height: 1.62; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--aqua-wash); color: var(--aqua-text); white-space: nowrap;
     }
-    .action-btn {
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      width: 100%; padding: 13px 16px; border-radius: 14px; border: none;
-      background: linear-gradient(135deg, #98DCE0, #55B3B9);
-      color: #062126; font-size: 14.5px; font-weight: 700;
-      text-decoration: none; cursor: pointer; margin-bottom: 8px;
+    .steps {
+      margin: 12px 0 0; padding-left: 18px;
+      font-size: 13px; color: var(--text-2); line-height: 1.78;
     }
-    .action-btn.secondary {
-      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    .meta-kv {
+      background: var(--surface-subtle); border-radius: 14px;
+      padding: 12px 14px; font-size: 12.5px; color: var(--text-2); line-height: 1.85;
     }
-    .steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.75; }
+    .meta-kv strong { color: var(--text-1); font-weight: 600; }
 
-    /* Remote & Settings */
-    .remote-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
-    .remote-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* Remote & Settings Rows */
+    .remote-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .remote-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .remote-btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      padding: 13px 10px; border-radius: 14px; border: 1px solid var(--border);
-      background: var(--card2); color: var(--text); font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 13px 10px; border-radius: 13px; border: 1px solid var(--hairline);
+      background: var(--surface-subtle); color: var(--text-1);
+      font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; cursor: pointer;
     }
     .remote-btn.primary {
-      background: linear-gradient(135deg, #98DCE0, #55B3B9); color: #062126; border: none;
+      background: var(--aqua); color: var(--aqua-ink); border-color: transparent; font-weight: 600;
     }
+
     .setting-row {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 13px 0; border-bottom: 1px solid var(--border); gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid var(--hairline); gap: 12px;
     }
-    .setting-row:last-child { border-bottom: none; padding-bottom: 2px; }
-    .setting-label { font-size: 14.5px; font-weight: 600; }
-    .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-label { font-size: 14px; font-weight: 500; }
+    .setting-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; line-height: 1.4; }
+
     select {
-      background: var(--card2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 11px; padding: 8px 10px; font-size: 13px; font-weight: 600;
+      background: var(--surface-subtle); color: var(--text-1);
+      border: 1px solid var(--hairline); border-radius: 10px;
+      padding: 8px 11px; font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      outline: none;
     }
-    .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 27px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
-      position: absolute; inset: 0; background: var(--card2); border-radius: 999px;
-      transition: .2s; cursor: pointer; border: 1px solid var(--border);
+      position: absolute; inset: 0; background: var(--surface-subtle);
+      border-radius: 999px; transition: .2s; cursor: pointer; border: 1px solid var(--hairline);
     }
     .slider:before {
-      content: ""; position: absolute; width: 22px; height: 22px; left: 2px; top: 2px;
-      background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 2px 5px rgba(0,0,0,.22);
+      content: ""; position: absolute; width: 21px; height: 21px; left: 2px; top: 2px;
+      background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 2px 5px rgba(0,0,0,.18);
     }
-    .switch input:checked + .slider { background: #85CED1; border-color: #85CED1; }
-    .switch input:checked + .slider:before { transform: translateX(20px); }
+    .switch input:checked + .slider { background: var(--aqua); border-color: var(--aqua); }
+    .switch input:checked + .slider:before { transform: translateX(19px); }
 
-    /* Bottom Navigation */
+    /* Floating Pill Bottom Dock */
     nav {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30;
+      width: min(calc(100% - 28px), 420px);
       display: grid; grid-template-columns: repeat(3, 1fr);
-      padding: 9px 12px calc(10px + env(safe-area-inset-bottom));
-      background: color-mix(in srgb, var(--card) 92%, transparent);
-      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      border-top: 1px solid var(--border);
+      padding: 6px; border-radius: 999px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-dock);
     }
     .nav-btn {
-      background: none; border: none; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 3px;
+      background: transparent; border: none; color: var(--text-2);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-family: var(--font-sans); font-size: 11px; font-weight: 500;
+      cursor: pointer; padding: 8px 4px; border-radius: 999px; transition: all .18s ease;
     }
-    .nav-btn.active { color: var(--aqua); }
+    .nav-btn.active {
+      background: var(--aqua-wash); color: var(--aqua-text); font-weight: 600;
+    }
 
-    /* Lightbox modal */
+    /* Editorial Lightbox Sheet */
     .modal {
       position: fixed; inset: 0; z-index: 50; display: none;
-      background: rgba(5, 14, 17, 0.95); flex-direction: column;
-      padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      background: rgba(8, 10, 12, 0.94); flex-direction: column;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
     }
     .modal.open { display: flex; }
-    .modal-top { display: flex; justify-content: space-between; align-items: center; color: #F2FAFB; margin-bottom: 10px; gap: 10px; }
-    .modal-body { flex: 1; display: grid; place-items: center; overflow: hidden; }
-    .modal-body img, .modal-body video { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
-    .lb-meta-bar { display: flex; gap: 8px; margin-top: 12px; }
-    .lb-caption-input {
-      flex: 1; background: rgba(255,255,255,.10); color: #fff; border: 1px solid rgba(133,206,209,.35);
-      border-radius: 12px; padding: 10px 12px; font-size: 13.5px; outline: none;
+    .modal-top {
+      display: flex; justify-content: space-between; align-items: center;
+      color: #F3F6F7; margin-bottom: 12px; gap: 12px;
     }
-    .modal-actions { display: grid; grid-template-columns: 1.1fr 1fr 1fr 0.8fr; gap: 8px; margin-top: 10px; }
+    .modal-body { flex: 1; display: grid; place-items: center; overflow: hidden; }
+    .modal-body img, .modal-body video {
+      max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain;
+    }
+    .lb-meta-bar { display: flex; gap: 8px; margin-top: 14px; }
+    .lb-caption-input {
+      flex: 1; background: rgba(255,255,255,.09); color: #F3F6F7;
+      border: 1px solid rgba(255,255,255,.14); border-radius: 12px;
+      padding: 11px 13px; font-family: var(--font-sans); font-size: 13.5px; outline: none;
+    }
+    .lb-caption-input:focus { border-color: var(--aqua); }
+    .modal-actions { display: grid; grid-template-columns: 1.15fr 1fr 1fr 0.75fr; gap: 8px; margin-top: 10px; }
+
     .toast {
-      position: fixed; top: calc(74px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-      background: rgba(11, 30, 36, 0.94); color: #B5E6E8; border: 1px solid rgba(133, 206, 209, 0.45);
-      padding: 10px 20px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
-      z-index: 90; opacity: 0; pointer-events: none; transition: opacity .25s ease;
-      box-shadow: 0 10px 28px rgba(0,0,0,.40); white-space: nowrap;
+      position: fixed; top: calc(76px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      background: rgba(17, 20, 23, 0.94); color: #F3F6F7;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 20px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; z-index: 90;
+      opacity: 0; pointer-events: none; transition: opacity .22s ease;
+      box-shadow: 0 12px 32px rgba(0,0,0,.35); white-space: nowrap;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <div class="brand-logo"><img src="/apple-touch-icon.png" alt="水漾相册"></div>
-      <div>
-        <h1>水漾时光 · 闺蜜机相册</h1>
-        <p id="headerMeta">正在连接闺蜜机...</p>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo"><img src="/apple-touch-icon.png" alt="AquaLume"></div>
+        <div>
+          <h1 class="brand-title">AquaLume <span class="brand-cn">水漾时光</span></h1>
+          <p class="brand-meta" id="headerMeta">正在同步相册...</p>
+        </div>
       </div>
+      <div class="status-pill"><span class="dot"></span><span id="orientPill">在线</span></div>
     </div>
-    <div class="status-pill"><span class="dot"></span><span id="orientPill">在线</span></div>
   </header>
 
   <main>
     <!-- PAGE 1: UPLOAD & GALLERY -->
     <section id="page-gallery" class="page active">
-      <div class="upload-hero" id="dropZone">
+      <div class="upload-card" id="dropZone">
+        <div class="upload-top">
+          <div>
+            <div class="eyebrow">WIRELESS UPLOAD</div>
+            <h2 class="upload-heading">极速无损上墙</h2>
+            <p class="upload-desc">原画质支持 HEIC / JPG / PNG 与 MOV / MP4 短视频，三通道并发直传。</p>
+          </div>
+        </div>
         <input id="fileInput" type="file" multiple accept="image/*,video/*" style="display:none">
-        <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+        <button class="btn-primary" onclick="document.getElementById('fileInput').click()">
           <svg class="ico" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span>选择照片 / 视频传到闺蜜机</span>
+          <span>选择照片或短视频</span>
         </button>
-        <input id="batchCaption" class="caption-input" type="text" maxlength="80" placeholder="选填：给这批回忆写一句配文（如：三亚看海 · 2026）">
-        <p class="upload-sub">支持 iPhone 原图、HEIC、实况/MOV/MP4 短视频 · 三通道并发极速无损直传</p>
+        <input id="batchCaption" class="caption-field" type="text" maxlength="80" placeholder="选填：写一句回忆配文（将在画廊卡纸 / 拍立得模式呈现）">
         <div class="progress-box" id="progressBox">
           <div class="progress-head">
-            <span id="progressText">准备上传...</span>
+            <span id="progressText">准备传输...</span>
             <span id="progressPct">0%</span>
           </div>
           <div class="bar-bg"><div class="bar-fill" id="progressBar"></div></div>
@@ -333,56 +452,65 @@
 
       <div id="galleryGrid" class="grid"></div>
       <div id="emptyBox" class="empty-box" style="display:none">
-        <svg class="ico" style="width:42px;height:42px;color:var(--aqua);margin-bottom:10px" viewBox="0 0 24 24">
+        <svg class="ico" style="width:38px;height:38px;color:var(--aqua-text);margin-bottom:10px" viewBox="0 0 24 24">
           <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="15.5" cy="9.5" r="1.5"/><path d="M3 16l5-5 4 4 3-3 6 5"/>
         </svg>
-        <div style="font-weight:700;font-size:15px;margin-bottom:4px;color:var(--text)">这里还没有内容</div>
-        <div style="font-size:13px;">点上方按钮挑选几张家庭照片或短视频，闺蜜机将即刻全屏展示</div>
+        <div style="font-weight:600;font-size:15px;margin-bottom:4px;color:var(--text-1)">画廊尚待点亮</div>
+        <div style="font-size:13px;">挑选几张喜欢的家庭照片或短视频，闺蜜机将即刻全屏展映</div>
       </div>
     </section>
 
     <!-- PAGE 2: ZERO-CLIENT IPHONE GUIDES -->
     <section id="page-airdrop" class="page">
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>
-          iPhone 快捷指令分享直传
-          <span class="tag">推荐 · 原图无损</span>
-        </h2>
-        <p>不用安装任何第三方 App。只需添加一次到 iPhone 自带的「快捷指令」，以后在系统相册选中任意张照片或视频，点「分享 → 传到闺蜜机相册」，手感接近 AirDrop 且 100% 原画质。</p>
-        <a class="action-btn" href="/api/shortcut/ip">一键安装快捷指令（IP 直连 · 极速推荐）</a>
-        <a class="action-btn secondary" href="/api/shortcut/mdns">备选：域名自动发现版（xiangce.local）</a>
+        <div class="eyebrow">METHOD 01 · RECOMMENDED</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>
+            iPhone 快捷指令分享直达
+          </h2>
+          <span class="badge">原图无损</span>
+        </div>
+        <p>无需安装任何第三方 App。添加一次到系统自带「快捷指令」，以后在 iPhone 照片中点「分享 → 传到闺蜜机相册」即可批量原画质直发。</p>
+        <a class="btn-primary" style="margin-bottom:8px" href="/api/shortcut/ip">一键安装快捷指令（IP 直连 · 极速）</a>
+        <a class="btn-secondary" href="/api/shortcut/mdns">备选：自动发现版（xiangce.local）</a>
         <ol class="steps">
-          <li>在 iPhone Safari 中点击上方按钮，弹窗选择「添加快捷指令」。</li>
-          <li>打开 iPhone 系统「照片」，勾选 1 张或多张照片/视频 → 点左下角「分享」。</li>
-          <li>在分享菜单点击「传到闺蜜机相册」，即刻原图发送并自动上墙。</li>
+          <li>在 iPhone Safari 中点击上方按钮，弹窗点「添加快捷指令」。</li>
+          <li>打开系统「照片」选中 1 张或多张照片/视频 → 点左下角「分享」。</li>
+          <li>点击分享菜单中的「传到闺蜜机相册」，即刻无损上墙。</li>
         </ol>
       </div>
 
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
-          AirPrint 隔空打印零配置传图
-          <span class="tag">零配置 · 亲友也能用</span>
-        </h2>
-        <p>闺蜜机已在局域网广播标准 AirPrint 服务，家人朋友只要连上同一个 Wi-Fi，无需扫码和任何配置即可把照片投到客厅相册。</p>
+        <div class="eyebrow">METHOD 02 · ZERO CONFIG</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+            AirPrint 隔空打印零配置
+          </h2>
+          <span class="badge">亲友即用</span>
+        </div>
+        <p>闺蜜机在局域网内原生广播标准 AirPrint 服务，连入同一 Wi-Fi 的亲友无需任何配置即可分享照片上墙。</p>
         <ol class="steps">
-          <li>在 iPhone「照片」中选择照片 → 点「分享」→ 点「打印」。</li>
+          <li>打开 iPhone「照片」→ 选照片 → 点「分享」→ 点「打印」。</li>
           <li>打印机选择 <strong>闺蜜机相册</strong> → 点右上角「打印」。</li>
-          <li>闺蜜机自动接收图片、去除白边并立即展示。</li>
+          <li>相册自动拦截图片、智能裁切白边并立即展示。</li>
         </ol>
       </div>
 
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
-          添加到 iPhone 主屏幕（类 App 入口）
-        </h2>
-        <p>在 Safari 点底部「分享」→「添加到主屏幕」，即可在手机桌面生成水漾蓝专属图标，随时传图、写配文、遥控相册。</p>
-        <div style="font-size:12.5px;color:var(--muted);background:var(--card2);padding:12px 14px;border-radius:12px;line-height:1.8;">
-          <div>局域网 IP：<strong id="infoIpUrl" style="color:var(--text)">-</strong></div>
-          <div>固定域名：<strong id="infoMdnsUrl" style="color:var(--text)">-</strong></div>
-          <div>剩余空间：<strong id="infoStorage" style="color:var(--text)">-</strong></div>
+        <div class="eyebrow">METHOD 03 · HOME SCREEN</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/></svg>
+            添加到 iPhone 主屏幕
+          </h2>
+        </div>
+        <p>在 Safari 点底部「分享 → 添加到主屏幕」，即可生成独立水漾蓝桌面入口。</p>
+        <div class="meta-kv">
+          <div>局域网 IP：<strong id="infoIpUrl">-</strong></div>
+          <div>固定域名：<strong id="infoMdnsUrl">-</strong></div>
+          <div>存储空间：<strong id="infoStorage">-</strong></div>
         </div>
       </div>
     </section>
@@ -390,10 +518,13 @@
     <!-- PAGE 3: REMOTE & SETTINGS -->
     <section id="page-settings" class="page">
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>
-          远程遥控闺蜜机
-        </h2>
+        <div class="eyebrow">REMOTE CONTROL</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>
+            远程遥控闺蜜机
+          </h2>
+        </div>
         <p id="playbackStatusText">状态同步中...</p>
         <div class="remote-bar">
           <button class="remote-btn" onclick="sendControl('prev')">上一张</button>
@@ -407,23 +538,26 @@
       </div>
 
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
-          系统待机默认屏保
-          <span class="tag" id="saverBadge">检测中</span>
-        </h2>
-        <p style="margin-bottom:6px">利用 Android 原生屏保机制：看视频、视频通话等常亮场景<strong>绝不打断</strong>，只有闲置无操作满设定时间后才自动弹出相册屏保；屏保内可直接滑动切图、双击收藏，点「回到桌面」或返回键退出。</p>
+        <div class="eyebrow">SYSTEM SCREENSAVER</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
+            系统待机默认屏保
+          </h2>
+          <span class="badge" id="saverBadge">检测中</span>
+        </div>
+        <p style="margin-bottom:6px">采用 Android 原生屏保机制：看视频、视频通话等常亮场景<strong>绝不打断</strong>；闲置满设定时间后自动进入相册，屏保内可滑动切图与收藏。</p>
         <div class="setting-row">
           <div>
-            <div class="setting-label">闲置自动进入水漾相册屏保</div>
-            <div class="setting-desc">拔电用内置电池待机也同样支持</div>
+            <div class="setting-label">闲置自动开启水漾屏保</div>
+            <div class="setting-desc">拔电使用内置电池待机也同样支持</div>
           </div>
           <label class="switch"><input type="checkbox" id="setSaverEnabled" onchange="saveScreensaver({enabled: this.checked})"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
           <div>
             <div class="setting-label">无操作进入屏保时间</div>
-            <div class="setting-desc">默认 3 分钟，可随时自由调整</div>
+            <div class="setting-desc">默认 3 分钟，可随时自由调节</div>
           </div>
           <select id="setSaverTimeout" onchange="saveScreensaver({timeoutMinutes: Number(this.value)})">
             <option value="1">1 分钟</option>
@@ -439,14 +573,17 @@
       </div>
 
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/></svg>
-          轮播方式与展示美学
-        </h2>
+        <div class="eyebrow">GALLERY AESTHETICS</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 3v18"/></svg>
+            轮播风格与转场美学
+          </h2>
+        </div>
         <div class="setting-row">
           <div>
-            <div class="setting-label">轮播展示风格</div>
-            <div class="setting-desc">横竖双图拼贴 / 画廊卡纸 / 拍立得时光卡</div>
+            <div class="setting-label">展示风格</div>
+            <div class="setting-desc">横竖双图拼贴 / 博物馆卡纸 / 拍立得时光卡</div>
           </div>
           <select id="setDisplayMode" onchange="saveSetting('displayMode', this.value)">
             <option value="SMART_ADAPTIVE">智能双图拼贴</option>
@@ -459,7 +596,6 @@
         <div class="setting-row">
           <div>
             <div class="setting-label">画面转场动效</div>
-            <div class="setting-desc">切图时的动画风格</div>
           </div>
           <select id="setTransition" onchange="saveSetting('transitionEffect', this.value)">
             <option value="RANDOM">随机灵动转场</option>
@@ -498,7 +634,6 @@
         <div class="setting-row">
           <div>
             <div class="setting-label">横竖屏方向</div>
-            <div class="setting-desc">跟随闺蜜机旋转或锁定方向</div>
           </div>
           <select id="setOrientation" onchange="saveSetting('orientationLock', this.value)">
             <option value="AUTO">自动横竖屏</option>
@@ -509,14 +644,17 @@
       </div>
 
       <div class="card">
-        <h2>
-          <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          家庭贴心体验与夜间护眼
-        </h2>
+        <div class="eyebrow">AMBIENCE & NIGHT CARE</div>
+        <div class="card-head">
+          <h2>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            氛围细节与夜间护眼
+          </h2>
+        </div>
         <div class="setting-row">
           <div>
             <div class="setting-label">夜间定时护眼时钟</div>
-            <div class="setting-desc">夜间自动降亮度切换极简水漾蓝时钟，轻触唤醒</div>
+            <div class="setting-desc">夜间自动降亮度显示极简时钟，轻触唤醒</div>
           </div>
           <label class="switch"><input type="checkbox" id="setNightEnabled" onchange="saveSetting('nightModeEnabled', this.checked)"><span class="slider"></span></label>
         </div>
@@ -526,38 +664,28 @@
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
             <select id="setNightStart" onchange="saveSetting('nightStartHour', Number(this.value))"></select>
-            <span style="color:var(--muted)">至</span>
+            <span style="color:var(--text-3)">–</span>
             <select id="setNightEnd" onchange="saveSetting('nightEndHour', Number(this.value))"></select>
           </div>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-label">Ken Burns 轻柔动态缩放</div>
-          </div>
+          <div><div class="setting-label">Ken Burns 轻柔动态缩放</div></div>
           <label class="switch"><input type="checkbox" id="setKenBurns" onchange="saveSetting('kenBurnsEnabled', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-label">短视频默认静音</div>
-          </div>
+          <div><div class="setting-label">短视频默认静音</div></div>
           <label class="switch"><input type="checkbox" id="setVideoMuted" onchange="saveSetting('videoMuted', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-label">显示时间与时段问候</div>
-          </div>
+          <div><div class="setting-label">显示时间与时段问候</div></div>
           <label class="switch"><input type="checkbox" id="setShowClock" onchange="saveSetting('showClock', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-label">显示照片回忆配文</div>
-          </div>
+          <div><div class="setting-label">显示照片回忆配文</div></div>
           <label class="switch"><input type="checkbox" id="setShowCaption" onchange="saveSetting('showCaption', this.checked)"><span class="slider"></span></label>
         </div>
         <div class="setting-row">
-          <div>
-            <div class="setting-label">屏幕角落显示传图二维码</div>
-          </div>
+          <div><div class="setting-label">屏幕角落显示传图二维码</div></div>
           <label class="switch"><input type="checkbox" id="setShowQr" onchange="saveSetting('showCornerQr', this.checked)"><span class="slider"></span></label>
         </div>
       </div>
@@ -567,33 +695,33 @@
   <nav>
     <button class="nav-btn active" data-tab="gallery" onclick="switchTab('gallery', this)">
       <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="15.5" cy="9.5" r="1.5"/><path d="M3 16l5-5 4 4 3-3 6 5"/></svg>
-      <span>传图与相册</span>
+      <span>画廊</span>
     </button>
     <button class="nav-btn" data-tab="airdrop" onclick="switchTab('airdrop', this)">
       <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>
-      <span>iPhone 隔空传</span>
+      <span>隔空传</span>
     </button>
     <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
       <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>遥控与设置</span>
+      <span>设置</span>
     </button>
   </nav>
 
-  <!-- Lightbox Modal -->
+  <!-- Editorial Lightbox Sheet -->
   <div class="modal" id="lightbox">
     <div class="modal-top">
-      <div id="lbTitle" style="font-size:13px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
-      <button class="btn-ghost" onclick="closeLightbox()" style="background:rgba(133,206,209,.18);color:#fff;border:none;">关闭</button>
+      <div id="lbTitle" style="font-size:12.5px;color:#A0ACB0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+      <button class="btn-ghost" onclick="closeLightbox()" style="background:rgba(255,255,255,.12);color:#F3F6F7;border:none;">关闭</button>
     </div>
     <div class="modal-body" id="lbBody"></div>
     <div class="lb-meta-bar">
-      <input id="lbCaptionInput" class="lb-caption-input" type="text" maxlength="100" placeholder="写一句回忆配文，将在拍立得/画廊模式展示...">
-      <button class="btn-ghost" onclick="saveCurrentCaption()" style="background:rgba(133,206,209,.25);color:#B5E6E8;border:none;white-space:nowrap;">保存配文</button>
+      <input id="lbCaptionInput" class="lb-caption-input" type="text" maxlength="100" placeholder="写一句回忆配文，将在画廊卡纸 / 拍立得模式呈现...">
+      <button class="btn-ghost" onclick="saveCurrentCaption()" style="background:rgba(133,206,209,.22);color:#B8E5E7;border:none;white-space:nowrap;">保存配文</button>
     </div>
     <div class="modal-actions">
-      <button class="action-btn" style="margin:0;font-size:13px" onclick="showCurrentOnFrame()">立刻上墙</button>
-      <button class="action-btn secondary" id="lbFavBtn" style="margin:0;font-size:13px;background:rgba(133,206,209,.16);color:#B5E6E8;border:none;" onclick="toggleCurrentFav()">收藏</button>
-      <a class="action-btn secondary" id="lbDownload" style="margin:0;font-size:13px;background:rgba(255,255,255,.12);color:#fff;border:none;" download>原文件</a>
+      <button class="btn-primary" style="font-size:13px;padding:12px 8px" onclick="showCurrentOnFrame()">立刻上墙</button>
+      <button class="btn-secondary" id="lbFavBtn" style="font-size:13px;padding:12px 8px;background:rgba(255,255,255,.10);color:#F3F6F7;border:none;" onclick="toggleCurrentFav()">收藏</button>
+      <a class="btn-secondary" id="lbDownload" style="font-size:13px;padding:12px 8px;background:rgba(255,255,255,.10);color:#F3F6F7;border:none;" download>原文件</a>
       <button class="btn-danger" style="padding:12px 6px;border-radius:14px;font-size:13px" onclick="deleteCurrentItem()">删除</button>
     </div>
   </div>
@@ -608,7 +736,6 @@
     let selectedIds = new Set();
     let activeItem = null;
 
-    // Populate night schedule hour selectors
     (function initHourSelects() {
       const sStart = document.getElementById('setNightStart');
       const sEnd = document.getElementById('setNightEnd');
@@ -669,10 +796,10 @@
         POLAROID_STORY: '拍立得时光卡',
         BLUR_FIT: '模糊氛围原图',
         FULL_CROP: '全屏沉浸裁切',
-        VIDEO: '短视频播放中',
+        VIDEO: '短视频展映中',
         EMPTY: '等待传图'
       };
-      return map[tag] || '单图展示';
+      return map[tag] || '单图展映';
     }
 
     async function fetchStatus() {
@@ -762,7 +889,7 @@
         const isNow = currentPlayingIds.includes(item.id);
         const badge = item.mediaType === 'VIDEO' ? `▶ ${fmtDur(item.durationMs || 0)}` : sourceLabel(item.source);
         const favIcon = item.isFavorite
-          ? `<span class="tile-fav"><svg width="13" height="13" viewBox="0 0 24 24" fill="#85CED1"><path d="M12 21s-8-5.3-8-11.3C4 6.5 6.4 4.2 9.1 4.2c1.6 0 2.6.8 2.9 1.9.3-1.1 1.3-1.9 2.9-1.9 2.7 0 5.1 2.3 5.1 5.5C20 15.7 12 21 12 21z"/></svg></span>`
+          ? `<span class="tile-fav"><svg width="12" height="12" viewBox="0 0 24 24" fill="#85CED1"><path d="M12 21s-8-5.3-8-11.3C4 6.5 6.4 4.2 9.1 4.2c1.6 0 2.6.8 2.9 1.9.3-1.1 1.3-1.9 2.9-1.9 2.7 0 5.1 2.3 5.1 5.5C20 15.7 12 21 12 21z"/></svg></span>`
           : '';
         return `
           <div class="tile ${isSel ? 'selected' : ''}" onclick="onTileClick('${item.id}')">
@@ -847,7 +974,7 @@
 
     async function deleteCurrentItem() {
       if (!activeItem) return;
-      if (!confirm('确定从闺蜜机相册删除这项内容吗？')) return;
+      if (!confirm('确定从相册删除这项内容吗？')) return;
       await fetch('/api/media/' + activeItem.id, { method: 'DELETE' });
       closeLightbox();
       showToast('已删除');
@@ -883,7 +1010,6 @@
       await refreshAll();
     }
 
-    // Parallel upload queue (up to 3 concurrent) with automatic 1x retry for rock-solid LAN transfer
     async function uploadFiles(files) {
       const list = Array.from(files || []);
       if (!list.length) return;
@@ -912,10 +1038,7 @@
           const idx = cursor++;
           const file = list[idx];
           let ok = await uploadSingleFile(file, caption, r => { progresses[idx] = r; updateProgressUi(); });
-          if (!ok) {
-            // Auto retry once on transient Wi-Fi drop
-            ok = await uploadSingleFile(file, caption, r => { progresses[idx] = r; updateProgressUi(); });
-          }
+          if (!ok) ok = await uploadSingleFile(file, caption, r => { progresses[idx] = r; updateProgressUi(); });
           progresses[idx] = 1;
           completed++;
           if (ok) success++;
@@ -923,14 +1046,13 @@
         }
       }
 
-      const concurrency = Math.min(3, list.length);
-      await Promise.all(Array.from({ length: concurrency }, worker));
+      await Promise.all(Array.from({ length: Math.min(3, list.length) }, worker));
 
       pct.textContent = '100%';
       bar.style.width = '100%';
       txt.textContent = `传输完成：成功 ${success} / ${list.length} 项`;
       document.getElementById('batchCaption').value = '';
-      showToast(`已发送 ${success} 项到闺蜜机相册`);
+      showToast(`已发送 ${success} 项到 AquaLume`);
       setTimeout(() => box.classList.remove('show'), 2200);
       await refreshAll();
     }
@@ -971,11 +1093,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          showToast('系统待机屏保配置已生效');
-        } else {
-          showToast('请先通过 ADB 授权系统屏保写入权限');
-        }
+        if (res.ok) showToast('系统待机屏保配置已生效');
+        else showToast('请先通过 ADB 授权系统屏保权限');
         setTimeout(fetchStatus, 280);
       } catch (e) {
         showToast('同步失败，请检查 Wi-Fi');
